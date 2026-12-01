@@ -64,7 +64,8 @@ func test_hold_jumps_higher_than_tap() -> void:
 
 func test_coyote_time() -> void:
 	var b := _body()
-	b.on_ground = false  # just walked off a ledge
+	b.pos.y = 200.0  # well above the floor: genuinely airborne
+	b.on_ground = false
 	b.step(1.0 / 120.0, Vector2.ZERO, false, false, false, Flat.new())
 	var ev := b.step(1.0 / 120.0, Vector2.ZERO, true, true, false, Flat.new())
 	assert_false(ev["jumped"], "no coyote once airborne for a while without ground")
