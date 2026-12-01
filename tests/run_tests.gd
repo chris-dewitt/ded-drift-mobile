@@ -12,6 +12,7 @@ const TEST_FILES := [
 	"res://tests/test_audio_enemies.gd",
 	"res://tests/test_terminal.gd",
 	"res://tests/test_bax_voice.gd",
+	"res://tests/test_corridor.gd",
 ]
 
 
@@ -20,8 +21,8 @@ func _init() -> void:
 	var failed := 0
 	for path in TEST_FILES:
 		var script: Script = load(path)
-		if script == null:
-			printerr("FAIL  could not load %s" % path)
+		if script == null or not script.can_instantiate():
+			printerr("FAIL  could not load %s (parse error?)" % path)
 			failed += 1
 			continue
 		var suite = script.new()

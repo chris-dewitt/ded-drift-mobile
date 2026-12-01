@@ -27,6 +27,7 @@ enum Phase { PLAYING, WARPING, EXPLODING, CLEARED, DEAD }
 
 const TITLE_SCENE := "res://game/ui/title_screen.tscn"
 const TERMINAL_SCENE := "res://game/terminal/terminal_screen.tscn"
+const DOCK_SCENE := "res://game/delivery/dock.tscn"
 const STEP := 1.0 / 120.0
 const MAX_STEPS := 12
 const WORLD := Rect2(0, 0, 3600, 2100)
@@ -439,7 +440,9 @@ func _handle_pause_tap() -> void:
 func _leave_overlay() -> void:
 	if phase == Phase.CLEARED and result.get("terminal", false):
 		get_tree().change_scene_to_file(TERMINAL_SCENE)
-	elif phase == Phase.CLEARED and not result.get("chapter", false):
+	elif phase == Phase.CLEARED and result.get("chapter", false):
+		get_tree().change_scene_to_file(DOCK_SCENE)
+	elif phase == Phase.CLEARED:
 		get_tree().reload_current_scene()
 	else:
 		_quit_to_title()

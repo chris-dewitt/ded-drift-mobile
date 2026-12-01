@@ -48,10 +48,10 @@ Each phase ends with a playable APK on a real device. One PR per phase
 - [x] Port **Gary**, **TK-9**, **Kress** (rotating). Toll terminals mid-sector not yet
 
 ## M.5 — Delivery
-- [ ] Dock: align beat (ring line bonus) and land beat (ALIGN + hold BURN, graded)
-- [ ] Corridor controller (coyote, buffer, variable jump, sprint, ladders, ACTION context button)
-- [ ] Room system plus Ch1 rooms (6–7), checkpoints, chip chains, stars, tally screen
-- [ ] Payout card and debt adjustment
+- [x] Dock: approach rings bonus, ALIGN + hold BURN, graded SILK / FIRM / ROUGH
+- [x] Corridor controller (coyote, buffer, variable jump, sprint, ladders, ACTION context button)
+- [x] Room system + six rooms (tools/rooms.py), checkpoints, chip chains, secrets, power-ups, drones, lasers, vents, NPCs, stars, tally. CI bot must finish every room
+- [x] Tally pays the chapter: graded base + rings + chips + secrets + punctuality + run credits (half if escorted out)
 
 ## M.6 — Full loop systems
 - [ ] Shops (after sectors 2 and 4, dual-ledger display)

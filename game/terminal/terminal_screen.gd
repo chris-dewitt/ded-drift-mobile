@@ -19,6 +19,7 @@ const Neon := preload("res://game/ui/neon.gd")
 
 const FLIGHT_SCENE := "res://game/flight/flight.tscn"
 const TITLE_SCENE := "res://game/ui/title_screen.tscn"
+const DOCK_SCENE := "res://game/delivery/dock.tscn"
 const NPC_CPS := 70.0
 const SYS_CPS := 600.0
 const ABORT_HULL := 20.0
@@ -204,7 +205,9 @@ func leave() -> void:
 		return
 	run.finish_terminal(total_credits, total_debt, total_hull, alarm)
 	_sfx("ui_tap")
-	if run.after_terminal == "title":
+	if run.after_terminal == "dock":
+		get_tree().change_scene_to_file(DOCK_SCENE)
+	elif run.after_terminal == "title":
 		get_tree().change_scene_to_file(TITLE_SCENE)
 	else:
 		get_tree().change_scene_to_file(FLIGHT_SCENE)

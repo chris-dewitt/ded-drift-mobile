@@ -273,12 +273,12 @@ func _draw_pause(safe: Rect2) -> void:
 func _draw_cleared(safe: Rect2) -> void:
 	var r: Dictionary = flight.result
 	if r.get("chapter", false):
-		_panel(safe, "CHAPTER 1 COMPLETE", AMBER, [
-			"All five sectors survived.",
-			"Payout applied to debt: %s CR" % Fmt.cr(int(r.get("payout", 0))),
-			"Debt remaining: %s CR" % Fmt.cr(int(r.get("debt", 0))),
-			"Docking + delivery corridor come in a later build.",
-		], "TAP TO RETURN TO TITLE")
+		_panel(safe, "FIVE SECTORS SURVIVED", AMBER, [
+			"Nova Soma delivery dock dead ahead.",
+			"Dock clean, run the delivery tunnel, get paid.",
+			"Run credits: %s CR" % Fmt.cr(flight.run.credits),
+			"!! INCOMING TRANSMISSION FIRST !!" if r.get("terminal", false) else "",
+		], "TAP TO ANSWER" if r.get("terminal", false) else "TAP TO DOCK")
 	elif r.get("terminal", false):
 		_panel(safe, "SECTOR %d CLEARED" % int(r.get("sector", 0)), CYAN, [
 			"Salvage this sector: %s CR" % Fmt.cr(int(r.get("salvage", 0))),

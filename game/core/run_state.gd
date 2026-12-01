@@ -18,8 +18,12 @@ var meta: Dictionary = SaveSchema.default_meta()
 var sector := 1
 var hull := HULL_MAX
 var credits := 0
-## Where to go after a terminal: "flight" (next sector) or "title" (chapter done).
+## Where to go after a terminal: "flight" (next sector) or "dock" (chapter's
+## five sectors done: dock + delivery tunnel next).
 var after_terminal := "flight"
+## Dock landing grade carried into the tunnel tally: SILK / FIRM / ROUGH.
+var dock_grade := "FIRM"
+var dock_bonus := 0  # credits from flying the approach rings
 ## Set by a terminal security alarm: next sector's barges start hunting at once.
 var barges_alerted := false
 var rng := RandomNumberGenerator.new()
@@ -49,16 +53,43 @@ func complete_sector() -> Dictionary:
 		after_terminal = "flight"
 		save_meta()
 		return {"chapter": false, "sector": cleared, "terminal": terminal}
-	var payout := CHAPTER_PAYOUT + credits
+	# Five sectors survived: the chapter pays out after the dock + delivery tunnel.
+	after_terminal = "dock"
+	save_meta()
+	return {"chapter": true, "sector": cleared, "terminal": terminal}
+
+
+const GRADE_MULT := {"SILK": 1.2, "FIRM": 1.0, "ROUGH": 0.85}
+const CHIP_CREDITS := 10
+const SECRET_BONUS := 750
+const PUNCTUAL_BONUS := 1500
+
+
+## Tally for a finished delivery tunnel. Pays the chapter into the debt and
+## resets the run for the next chapter. stats: chips, chip_credits, secrets,
+## hits_taken, failed (bool), punctual (bool).
+func finish_delivery(stats: Dictionary) -> Dictionary:
+	var base := int(round(CHAPTER_PAYOUT * float(GRADE_MULT.get(dock_grade, 1.0))))
+	var chip_cr := int(stats.get("chip_credits", 0))
+	var secret_cr := int(stats.get("secrets", 0)) * SECRET_BONUS
+	var punctual_cr := PUNCTUAL_BONUS if stats.get("punctual", false) else 0
+	var subtotal := base + chip_cr + secret_cr + punctual_cr + dock_bonus
+	if stats.get("failed", false):
+		subtotal = subtotal / 2  # escorted out by security: half pay
+	var payout := subtotal + credits
 	meta["debt"] = int(meta["debt"]) - payout
 	meta["chapters_completed"] = int(meta["chapters_completed"]) + 1
 	sector = 1
 	credits = 0
 	hull = HULL_MAX
-	after_terminal = "title"
+	var summary := {"base": base, "grade": dock_grade, "chip_credits": chip_cr, "secret_credits": secret_cr,
+		"punctual_credits": punctual_cr, "dock_bonus": dock_bonus, "run_credits": payout - subtotal,
+		"failed": stats.get("failed", false), "payout": payout}
+	dock_grade = "FIRM"
+	dock_bonus = 0
 	save_meta()
-	return {"chapter": true, "sector": cleared, "payout": payout, "debt": int(meta["debt"]),
-		"terminal": terminal}
+	summary["debt"] = int(meta["debt"])
+	return summary
 
 
 func die() -> Dictionary:
@@ -78,12 +109,8 @@ func terminal_index() -> int:
 
 ## Apply a finished terminal's results. Numbers come from the rule engine.
 func finish_terminal(credit_delta: int, debt_delta: int, hull_delta: float, alarm: bool) -> void:
-	if after_terminal == "title" and credit_delta > 0:
-		# Chapter is over and run credits are already banked: winnings pay debt.
-		meta["debt"] = int(meta["debt"]) - credit_delta + debt_delta
-	else:
-		credits = maxi(0, credits + credit_delta)
-		meta["debt"] = int(meta["debt"]) + debt_delta
+	credits = maxi(0, credits + credit_delta)
+	meta["debt"] = int(meta["debt"]) + debt_delta
 	hull = clampf(hull + hull_delta, 1.0, HULL_MAX)
 	meta["terminals"] = int(meta["terminals"]) + 1
 	barges_alerted = barges_alerted or alarm

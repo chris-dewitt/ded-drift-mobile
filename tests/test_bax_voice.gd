@@ -7,11 +7,15 @@ const BaxLines := preload("res://game/bax/bax_lines.gd")
 const POOLS := ["SECTOR_START", "IDLE", "SLINGSHOT", "FAST", "CLOSE_CALL", "SUSTAINED_FIRE", "FIRST_KILL",
 	"BARGE_SPOTTED", "CLAMPED", "SNAPPED", "STUNNED", "HULL_LOW", "PANIC", "CORE", "JUMP_READY", "JUMP_CLAMPED",
 	"WARP", "PATCH", "SCRAP", "RAIDERS", "RAIDER_KILL", "DRONES", "DRONE_KILL", "ALERTED",
-	"GARY_SPOTTED", "GARY_CLAMPED", "GARY_SNAPPED", "GARY_STUNNED", "KRELLBORN", "NOVA_SOMA", "DRONE_PA"]
+	"GARY_SPOTTED", "GARY_CLAMPED", "GARY_SNAPPED", "GARY_STUNNED", "KRELLBORN", "NOVA_SOMA", "DRONE_PA", "HINT",
+	"CORRIDOR_START", "CORRIDOR_ROOM", "CORRIDOR_CHECKPOINT", "CORRIDOR_HARDHAT", "CORRIDOR_HARDHAT_SAVE",
+	"CORRIDOR_MAGBOOTS", "CORRIDOR_STIMS", "CORRIDOR_SECRET", "CORRIDOR_CHAIN", "CORRIDOR_STOMP", "CORRIDOR_HIT",
+	"CORRIDOR_FAIL"]
 
 
 func test_pools_are_big_unique_and_short() -> void:
-	var consts: Dictionary = BaxLines.get_script_constant_map()
+	var script: Script = BaxLines
+	var consts: Dictionary = script.get_script_constant_map()
 	for name in POOLS:
 		assert_true(consts.has(name), "pool %s exists" % name)
 		if not consts.has(name):

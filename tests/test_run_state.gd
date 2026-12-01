@@ -14,7 +14,7 @@ func _fresh() -> Node:
 	return rs
 
 
-func test_five_sectors_make_a_chapter() -> void:
+func test_five_sectors_then_delivery_pays_the_chapter() -> void:
 	var rs := _fresh()
 	var debt_before: int = rs.meta["debt"]
 	for i in 4:
@@ -22,10 +22,26 @@ func test_five_sectors_make_a_chapter() -> void:
 	assert_eq(rs.sector, 5)
 	rs.credits = 1000
 	var r: Dictionary = rs.complete_sector()
-	assert_true(r["chapter"], "sector 5 ends the chapter")
+	assert_true(r["chapter"], "sector 5 ends the flight half")
+	assert_eq(rs.after_terminal, "dock", "next stop: the dock")
+	assert_eq(int(rs.meta["debt"]), debt_before, "nothing paid until the delivery")
+	rs.dock_grade = "SILK"
+	var t: Dictionary = rs.finish_delivery({"chip_credits": 400, "secrets": 2, "punctual": true})
+	var expected: int = int(RunStateScript.CHAPTER_PAYOUT * 1.2) + 400 + 2 * RunStateScript.SECRET_BONUS \
+		+ RunStateScript.PUNCTUAL_BONUS + 1000
+	assert_eq(int(t["payout"]), expected, "payout = graded base + chips + secrets + punctual + run credits")
+	assert_eq(int(rs.meta["debt"]), debt_before - expected)
 	assert_eq(int(rs.meta["chapters_completed"]), 1)
-	assert_eq(int(rs.meta["debt"]), debt_before - RunStateScript.CHAPTER_PAYOUT - 1000, "payout + credits pay debt")
 	assert_eq(rs.sector, 1, "next chapter starts at sector 1")
+	assert_eq(rs.credits, 0)
+	rs.free()
+
+
+func test_failed_delivery_pays_half() -> void:
+	var rs := _fresh()
+	rs.dock_grade = "FIRM"
+	var t: Dictionary = rs.finish_delivery({"chip_credits": 0, "secrets": 0, "failed": true})
+	assert_eq(int(t["payout"]), RunStateScript.CHAPTER_PAYOUT / 2, "security escort halves the pay")
 	rs.free()
 
 

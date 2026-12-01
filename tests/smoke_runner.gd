@@ -9,6 +9,7 @@ extends SceneTree
 
 const RunStateScript := preload("res://game/core/run_state.gd")
 const AudioScript := preload("res://game/audio/audio_director.gd")
+const CorridorBot := preload("res://game/delivery/corridor_bot.gd")
 const SaveSchema := preload("res://game/core/save_schema.gd")
 
 var _failures: Array[String] = []
@@ -248,6 +249,73 @@ func _run() -> void:
 	_check(_scene_name() == "Flight", "after the terminal you fly the next sector")
 	_check(rs.sector == 4, "into sector 4")
 	_check(rs.credits == credits_before + 2500, "terminal winnings are in your run credits")
+
+	print("smoke: sector 5 -> dock -> delivery tunnel -> tally")
+	flight = current_scene
+	rs.sector = 5
+	rs.meta["terminal_in"] = 3
+	change_scene_to_file("res://game/flight/flight.tscn")
+	await _frames(4)
+	flight = current_scene
+	flight.time_left = 0.0
+	flight._step(flight.STEP)
+	for b in flight.barges:
+		b.state = b.State.STUNNED
+		b.timer = 999.0
+	flight.controls.press_jump_for_test()
+	for _i in 200:
+		flight._step(flight.STEP)
+	_check(flight.phase == flight.Phase.CLEARED and flight.result.get("chapter", false), "sector 5 clears the flight half")
+	var debt_before := int(rs.meta["debt"])
+	flight.phase_timer = 10.0
+	flight.controls.inject_tap(Vector2(640, 400))
+	await _frames(4)
+	var dock_ok: bool = _scene_name() == "Dock" and current_scene.has_method("press_align")
+	_check(dock_ok, "tap goes to the delivery dock")
+	if not dock_ok:
+		_finish()
+		return
+	var dock = current_scene
+	await _frames(3)
+	dock.stage_t = 99.0  # skip the approach
+	await _frames(2)
+	dock.needle = 0.0
+	dock.press_align()
+	dock.set_burn(true)
+	dock.burn_time = 1.2
+	dock.set_burn(false)
+	await _frames(3)
+	_check(dock.stage == dock.Stage.DOCKED and dock.grade == "SILK", "a centred align + 1.2 s burn grades SILK")
+	_check(rs.dock_grade == "SILK", "grade is carried into the tunnel")
+	dock.go_to_tunnel()
+	await _frames(4)
+	var tunnel_ok: bool = _scene_name() == "Corridor" and current_scene.has_method("step")
+	_check(tunnel_ok, "docking opens the delivery tunnel")
+	if not tunnel_ok:
+		_finish()
+		return
+	var tunnel = current_scene
+	await _frames(2)
+	tunnel.bot = CorridorBot.new()
+	var room_frames := {}
+	for _i in 6 * 60 * 75:
+		tunnel._process(1.0 / 60.0)
+		room_frames[tunnel.room_index] = int(room_frames.get(tunnel.room_index, 0)) + 1
+		if tunnel.phase == tunnel.Phase.TALLY:
+			break
+	for i in 6:
+		print("  room %d (%s): %.1f s bot time" % [i + 1, String(tunnel.Rooms.ROOMS[i]["name"]), float(room_frames.get(i, 0)) / 60.0])
+	_check(tunnel.phase == tunnel.Phase.TALLY, "the bot finishes all six rooms")
+	_check(tunnel.room_index == 5, "and reaches the delivery hall")
+	_check(not tunnel.failed, "without running out of helmets (%d hits)" % tunnel.hits_taken)
+	_check(tunnel.chips > 0 and tunnel.secrets >= 1, "collects chips and at least one secret (%d chips, %d secrets)" % [tunnel.chips, tunnel.secrets])
+	_check(int(rs.meta["debt"]) < debt_before, "the delivery pays the chapter into the debt")
+	_check(int(rs.meta["chapters_completed"]) >= 1, "chapter counted")
+	await _frames(5)  # draw the tally
+	tunnel.wipe_t = 5.0
+	tunnel.controls.inject_tap()
+	await _frames(4)
+	_check(_scene_name() == "TitleScreen", "tally returns to the title")
 	_finish()
 
 

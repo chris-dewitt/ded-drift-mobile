@@ -41,8 +41,8 @@ jobs:
       - name: Run tests
         run: |
           set -o pipefail
-          godot --headless --path . --script res://tests/run_tests.gd 2>&1 | tee test.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" test.log import.log; then
+          timeout 150 godot --headless --path . --script res://tests/run_tests.gd 2>&1 | tee test.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call" test.log import.log; then
             echo "::error::Script errors in log"; exit 1
           fi
 
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -o pipefail
           command -v xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb; }
-          xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy \
+          timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy \
             --script res://tests/smoke_runner.gd 2>&1 | tee smoke.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid access" smoke.log; then
             echo "::error::Script errors during smoke test"; exit 1
@@ -149,7 +149,7 @@ jobs:
         timeout-minutes: 12
         run: tools/ci/boot_emulator.sh
 
-      - name: Play the APK on Android (autopilot, 4 minutes)
-        timeout-minutes: 8
-        run: tools/ci/emulator_smoke.sh build/emu.apk 240
+      - name: Play the APK on Android (autopilot, 5 minutes)
+        timeout-minutes: 9
+        run: tools/ci/emulator_smoke.sh build/emu.apk 300
 

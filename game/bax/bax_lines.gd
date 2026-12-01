@@ -359,6 +359,108 @@ const DRONE_PA := [
 	"COMPLIANCE DRONE: Smile! You are being exploded.",
 ]
 
+# --- delivery tunnel (Bax on the wrist comm) ------------------------------------------------
+const CORRIDOR_START := [
+	"On foot now, mate. I'm on your wrist. Run right, grab chips, don't touch anything that hums.",
+	"Delivery wing! Chips are credits, data caches are secrets, drones are rude. Go!",
+	"Right, legs time. You've got legs, yeah? Brilliant. Use 'em. Jump with the big button.",
+	"Tunnel run! Hold JUMP for height, tap it for a hop. Sprint once you've got going.",
+	"Last leg, courier. Literally. Six rooms to the delivery desk. Make it stylish.",
+	"Welcome to the Nova Soma delivery wing. Please enjoy the lasers responsibly.",
+]
+const CORRIDOR_ROOM := [
+	"Next room! Same corporation, new ways to trip.",
+	"Ooh, this one's got character. Mostly hazards.",
+	"Keep the chain going, mate. Chips in a row stack the bonus.",
+	"Eyes peeled for cracked walls. Nova Soma hides things. It's their whole brand.",
+	"Through the door! Mind the floor. And the ceiling. And the drones.",
+	"Another room, another chance to look cool. No pressure.",
+	"Lovely interior design. Very 'evil, but on a budget'.",
+	"Room's clear of guards. It is NOT clear of lasers. Note the difference.",
+]
+const CORRIDOR_CHECKPOINT := [
+	"Checkpoint! If you fall in a hole, you'll pop back here. Probably.",
+	"Flag's green! Progress saved. In my heart, and the building's computer.",
+	"Checkpoint reached. Good, because I wasn't looking forward to doing that bit again.",
+	"Lit the checkpoint! Proper safety-conscious, you are.",
+	"Respawn point locked in. Nova Soma charges for respawns. Don't tell 'em.",
+	"Checkpoint! Take a breath. Not too long. Clock's running.",
+]
+const CORRIDOR_HARDHAT := [
+	"Union Hardhat! Takes one hit for you. Very union. Very solidarity.",
+	"A HARDHAT! Your head is now officially Union-protected.",
+	"Hardhat on! One free whack. Don't waste it on something stupid.",
+	"Ooh, hard hat. Very fetching. Very load-bearing.",
+	"Safety first, mate! Well. Safety second. Chips first.",
+	"Hardhat acquired. Gary would be proud. Don't tell Gary.",
+]
+const CORRIDOR_HARDHAT_SAVE := [
+	"BONK! Hardhat took that one! Worth every credit we didn't pay.",
+	"The hat's gone but your head's fine! Fair trade!",
+	"Hardhat saved you! Pour one out for the hat.",
+	"CLANG! Hat down, courier up! Keep going!",
+	"That would've hurt. The hat said 'no'. RIP hat.",
+	"Union protection, baby! Hat absorbed it!",
+]
+const CORRIDOR_MAGBOOTS := [
+	"Mag-Boots! Chips come to YOU now. Like money should.",
+	"Magnet boots on! You're a chip vacuum, mate!",
+	"Ooh, Mag-Boots! Every chip in reach is ours. Wave at 'em.",
+	"Magnetic! Chips can't resist you. Neither can I, honestly.",
+	"Mag-Boots! Fifteen seconds of pure greed. Use it.",
+	"Chip magnet engaged! Run near anything shiny!",
+]
+const CORRIDOR_STIMS := [
+	"STIM SOLES! Faster! Higher! Slightly illegal!",
+	"Stim Soles on! You're bouncing like a debt reminder!",
+	"Ooh, spring in your step! Literally! Chemically!",
+	"Stims! Run fast, jump high, worry later!",
+	"Stim Soles active! Don't look at the ingredients.",
+	"WHEEE! Speed boost! Mind the walls, they don't move!",
+]
+const CORRIDOR_SECRET := [
+	"SECRET CACHE! Nova Soma hid that. Now it's ours.",
+	"Data cache! Ooh, that's a fat bonus. Proper explorer, you are.",
+	"Found a secret! I didn't even know that was there. Lying. I did. Proud of you.",
+	"Hidden stash! Somebody in accounting's crying right now.",
+	"Secret! THAT'S the stuff they don't put in the brochure!",
+	"Cache cracked! Stars for style, mate!",
+]
+const CORRIDOR_CHAIN := [
+	"CHAIN x5! Look at you, hoovering up chips like a pro!",
+	"Max chain! The chips are basically queuing for you!",
+	"FIVE TIMES MULTIPLIER! Don't stop now!",
+	"Chain's maxed! Every chip's worth five now! GO GO GO!",
+	"OI! That's a beautiful chain. I'm welling up. Droid-wise.",
+	"x5! You're making money! Actual money! Briefly!",
+]
+const CORRIDOR_STOMP := [
+	"STOMP! Drone flattened!",
+	"Boots to the face! The drone's filing a complaint!",
+	"Squashed it! Proper platforming, that!",
+	"Bounced off a drone! Style points!",
+	"That drone's been decommissioned. By your feet.",
+	"Down it goes! Like a Nova Soma share price. Eventually.",
+]
+const CORRIDOR_HIT := [
+	"Ow! Shake it off, mate!",
+	"That stung. Keep moving!",
+	"Hit! We've got helmets left. Use 'em wisely.",
+	"Oof. I felt that through the wrist strap.",
+	"You're fine! Mostly! Go!",
+	"Careful! Every hit's a helmet off the tally.",
+	"Ouch. Nova Soma's billing you for the bruise.",
+	"Up you get! Delivery's still on!",
+]
+const CORRIDOR_FAIL := [
+	"...that's the last helmet, mate. Security's here. Let's walk out with dignity.",
+	"Out of hits. They're escorting us out. Half pay. Still pay.",
+	"Security grabbed us. Not how I wanted this to end. We'll do better next time.",
+	"That's it, courier. Out we go. Head high. Well. Head bruised.",
+	"Escorted out. I've been escorted out of nicer places. Not many.",
+	"Game over for this delivery. The debt is patient. So am I.",
+]
+
 const HINT := [
 	"Psst, mate. Try somethin' about '%s'. Trust me.",
 	"Whisper whisper: '%s'. Say it. Go on.",
