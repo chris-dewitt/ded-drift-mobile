@@ -32,6 +32,9 @@ jobs:
       - name: Secret check
         run: tools/ci/check_secrets.sh
 
+      - name: Tunnel rooms are finishable (fast Python replay)
+        run: python3 tools/sim_rooms.py
+
       - name: Install Godot (pinned, checksum-verified)
         run: tools/ci/setup_godot.sh
 

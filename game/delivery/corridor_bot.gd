@@ -32,6 +32,13 @@ func think(c, dt: float) -> Dictionary:
 		_backoff = 0.35
 		return out
 
+	# overshot the exit (e.g. jumped past it off a catwalk): walk back to it
+	var exit_x: float = (float(c.exit_cell.x) + 0.5) * t
+	if p.pos.x > exit_x + t:
+		out["move"] = Vector2(-1, 0)
+		out["jump_held"] = false
+		return out
+
 	# wait out a live laser or vent just ahead
 	for dx in [1, 2]:
 		if c.laser_active_at(cx + dx) or c.vent_active_at(cx + dx):

@@ -279,6 +279,10 @@ func _load_room(i: int) -> void:
 		_say(BaxLines.pick(BaxLines.CORRIDOR_ROOM))
 
 
+func door_rect() -> Rect2:
+	return Rect2(exit_cell.x * TILE - 10.0, (exit_cell.y - 1) * TILE, TILE + 20.0, TILE * 2.0)
+
+
 func _cell_feet(cell: Vector2i) -> Vector2:
 	return Vector2((cell.x + 0.5) * TILE, (cell.y + 1) * TILE)
 
@@ -377,8 +381,8 @@ func step(dt: float) -> void:
 	# fell out of the room
 	if player.pos.y > 18 * TILE + 120.0:
 		_hurt(true)
-	# exit door
-	if _cell_rect(exit_cell).grow(6.0).has_point(player.pos - Vector2(0, 10)):
+	# exit door: touching the drawn door counts
+	if player.rect().intersects(door_rect()):
 		_exit_room()
 
 
@@ -788,7 +792,7 @@ func _draw_tile(cx: int, cy: int, c: String, th: Dictionary) -> void:
 			var flag := PackedVector2Array([r.position + Vector2(12, 4), r.position + Vector2(36 + sin(elapsed * 6.0) * 2.0, 12), r.position + Vector2(12, 20)])
 			draw_colored_polygon(flag, GREEN if lit else DIM)
 		"E":
-			var door := Rect2(r.position.x - 10, r.position.y - TILE, TILE + 20, TILE * 2)
+			var door := door_rect()
 			draw_rect(door, Color(0.03, 0.04, 0.05))
 			draw_rect(door, Color(th["accent"], 0.4 + 0.3 * sin(elapsed * 4.0)), false, 4.0)
 			draw_string(_font, Vector2(door.position.x - 20, door.position.y - 8), "DELIVERY" if room_index == Rooms.ROOMS.size() - 1 else "EXIT",
