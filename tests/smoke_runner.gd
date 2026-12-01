@@ -241,6 +241,7 @@ func _run() -> void:
 	_check(term.total_credits == 2500, "release pays 2,500")
 	await _frames(30)  # draw the outcome banner + let lines type out
 	var credits_before: int = rs.credits
+	term._boot = 0.0
 	term._outcome_age = 10.0
 	term._tap(Vector2(640, 600))
 	await _frames(4)

@@ -138,3 +138,69 @@ func test_fake_shell() -> void:
 	assert_true(FakeShell.run("sudo rm -rf /", fs, "/", "gary")["sudo"], "sudo flagged")
 	assert_eq(FakeShell.run("rm -rf /", fs, "/", "gary")["out"], "rm: command not found", "not whitelisted")
 	assert_eq(FakeShell.run("cd /nope", fs, "/", "gary")["cwd"], "/", "bad cd stays put")
+
+
+func test_mira_paths() -> void:
+	var m := NpcData.mira()
+	assert_eq(_play(m, ["it hurts, I need a doctor", "bleeding and dizzy", "fever and pain"])["outcome"], "RELEASE",
+		"patient care")
+	var t := _play(m, ["repair hull"], 1000)
+	assert_eq(t["outcome"], "DEAL")
+	assert_eq(t["hull"], 45.0, "Mira's repair actually patches 45 hull")
+	assert_eq(t["debt"], 700, "and hits both ledgers")
+	assert_eq(_play(m, ["got any gossip", "what about gary and kress"])["outcome"], "RELEASE", "gossip")
+	assert_eq(_play(m, ["shell", "cd clinic/ledger", "cat donors.txt"])["outcome"], "EXPLOIT", "donor ledger")
+
+
+func test_felix_paths() -> void:
+	var f := NpcData.felix()
+	assert_eq(_play(f, ["calm down", "breathe, you're safe", "trust me, relax"])["outcome"], "RELEASE", "calm him")
+	assert_eq(_play(f, ["compliance is coming", "drones and a raid"])["outcome"], "EXPLOIT", "scare him")
+	assert_eq(_play(f, ["bribe 1200"], 2000)["outcome"], "BRIBED", "bribe")
+	assert_eq(_play(f, ["' OR 1=1 --"])["outcome"], "EXPLOIT", "2009 database")
+
+
+func test_quips_free_once_then_cost_patience() -> void:
+	for npc in NpcData.all():
+		var quips: Dictionary = npc.get("quips", {})
+		assert_true(quips.size() >= 6, "%s has >= 6 quips" % npc["id"])
+		for q in quips:
+			for p in npc["paths"]:
+				assert_false(q in p.get("words", []), "%s quip '%s' isn't shadowed by a path keyword" % [npc["id"], q])
+	var g := NpcData.gary()
+	var e := Engine_.new(g, 0)
+	var r := e.submit("nice mustache")
+	assert_eq(e.patience, int(g["patience"]), "first quip is free")
+	assert_eq(r["react"], "amused")
+	assert_true(String(r["lines"][-1][1]).contains("moustache"), "quip line plays")
+	e.submit("nice mustache")
+	assert_eq(e.patience, int(g["patience"]) - 1, "repeating a quip costs patience")
+
+
+func test_bax_hint_after_two_misses() -> void:
+	var e := Engine_.new(NpcData.gary(), 0)
+	var r1 := e.submit("blah")
+	assert_eq(r1["hint"], "", "no hint after one miss")
+	var r2 := e.submit("blah blah")
+	assert_true(String(r2["hint"]) != "", "hint after two misses")
+	var progressed := e.submit(String(r2["hint"]))
+	assert_eq(progressed["react"], "pleased", "the hinted word actually works")
+
+
+func test_mood_follows_the_conversation() -> void:
+	var e := Engine_.new(NpcData.gary(), 0)
+	var start := e.mood()
+	e.submit("union brother")
+	assert_true(e.mood() > start, "progress warms them up")
+	var e2 := Engine_.new(NpcData.gary(), 0)
+	e2.submit("blah")
+	e2.submit("blah2")
+	assert_true(e2.mood() < start, "nonsense annoys them")
+	assert_true(e2.mood_label() in ["IRRITATED", "HOSTILE", "NEUTRAL"], "label matches")
+
+
+func test_shell_tracks_read_files() -> void:
+	var e := Engine_.new(NpcData.gary(), 0)
+	e.submit("shell")
+	e.submit("cat /union/memo.txt")
+	assert_true(e.read_files.has("/union/memo.txt"), "file tree marks read files")

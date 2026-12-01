@@ -359,6 +359,15 @@ const DRONE_PA := [
 	"COMPLIANCE DRONE: Smile! You are being exploded.",
 ]
 
+const HINT := [
+	"Psst, mate. Try somethin' about '%s'. Trust me.",
+	"Whisper whisper: '%s'. Say it. Go on.",
+	"You're floundering. Try the word '%s'. I've read the dossier, unlike some.",
+	"Bax tip of the day: '%s'. Use it.",
+	"Mate. MATE. '%s'. Type it before I do.",
+	"Little birdie says they'd respond to '%s'.",
+]
+
 # --- terminal ------------------------------------------------------------------------------
 const TERMINAL := {
 	"open": ["Right, let me do the talkin'. Kidding. You type. I'll judge.",

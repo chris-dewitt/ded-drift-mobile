@@ -65,6 +65,17 @@ var _font: Font
 var _mono: Font
 var _backdrop := {}
 var _cascade: Array = []  # exploit glyph columns
+var _boot := 2.6  # CRT power-on sequence; tap to skip
+var _react := ""
+var _react_age := 99.0
+var _particles: Array = []  # [pos, char, age] typed-glyph sparks
+
+const TICKER := [
+	"NOVA SOMA +2.4%", "LOCAL 404 REPO QUOTA: 140%", "SOMACOLA RECALL: 'TASTES LIKE RIGHTS'",
+	"KRELLBORN STOCKS: STOLEN", "WEATHER: VACUUM, CONTINUING", "CLONE PRICES DOWN 3% (QUALITY ALSO DOWN)",
+	"GARY P. CELEBRATES 31 YEARS, 214 LUNCH CITATIONS", "TK-9 FIRMWARE 9.0.4: NOW 4% MORE LITERAL",
+	"MIRA'S CLINIC STILL 'NOT A CLINIC'", "FELIX HAS MOVED BAYS AGAIN", "DEBT: STILL A JOURNEY",
+]
 
 
 func _ready() -> void:
@@ -108,6 +119,11 @@ func _on_typed(ch: String) -> void:
 		return
 	buffer += ch
 	_sfx("key", -10.0)
+	var lay := _layout()
+	var input_r: Rect2 = lay["input"]
+	var caret_x := input_r.position.x + 20.0 + _mono.get_string_size("%s %s" % [engine.prompt(), buffer],
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	_particles.append([Vector2(minf(caret_x, input_r.end.x - 10.0), input_r.position.y + 8.0), ch, 0.0])
 
 
 func _on_backspace() -> void:
@@ -156,6 +172,11 @@ func submit_buffer() -> void:
 		var line := BaxLines.terminal(String(r["bax"]))
 		if line != "":
 			_set_bax(line)
+	if r.get("hint", "") != "":
+		_set_bax(BaxLines.pick(BaxLines.HINT) % String(r["hint"]))
+	if r.get("react", "") != "":
+		_react = String(r["react"])
+		_react_age = 0.0
 	if r["sound"] != "":
 		_sfx(String(r["sound"]))
 	if r["outcome"] != "":
@@ -225,6 +246,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _tap(pos: Vector2) -> void:
+	if _boot > 0.0:
+		_boot = 0.0  # skip the power-on sequence
+		return
 	if finished:
 		if _outcome_age > OUTCOME_GUARD:
 			leave()
@@ -262,12 +286,19 @@ func chips() -> Array:
 func _process(delta: float) -> void:
 	_time += delta
 	_bax_age += delta
+	_boot = maxf(0.0, _boot - delta)
+	_react_age += delta
+	for i in range(_particles.size() - 1, -1, -1):
+		_particles[i][2] += delta
+		if _particles[i][2] > 0.7:
+			_particles.remove_at(i)
 	if finished:
 		_outcome_age += delta
 	_advance_typing(delta)
 	var lay := _layout()
 	keyboard.area = lay["keyboard"]
 	keyboard.visible = not finished
+	keyboard.enabled = not finished and _boot <= 0.0
 	queue_redraw()
 
 
@@ -335,6 +366,9 @@ func _draw() -> void:
 	draw_rect(view, Color(0.015, 0.018, 0.025))
 	Backdrop.draw(self, _backdrop, view.size * 0.5 + Vector2(_time * 6.0, 0), view.size, _time, _font)
 	draw_rect(view, Color(0.0, 0.0, 0.0, 0.55))
+	if _boot > 0.0:
+		_draw_boot(view)
+		return
 	_draw_header(s)
 	_draw_left(lay["left"])
 	_draw_dossier(lay["right"])
@@ -344,6 +378,58 @@ func _draw() -> void:
 		_draw_input(lay["input"])
 	else:
 		_draw_outcome(lay)
+		_draw_stamp(lay["transcript"])
+	for pt in _particles:
+		var age: float = pt[2]
+		draw_string(_mono, Vector2(pt[0]) + Vector2(0, -age * 60.0), String(pt[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
+			Color(CYAN, 1.0 - age / 0.7))
+
+
+## CRT power-on: a line blooms into a screen, then the handshake prints.
+func _draw_boot(view: Rect2) -> void:
+	var t := 2.6 - _boot
+	var col: Color = npc["color"]
+	var c := view.get_center()
+	if t < 0.35:
+		var w := view.size.x * clampf(t / 0.35, 0.05, 1.0)
+		draw_rect(Rect2(c.x - w * 0.5, c.y - 2, w, 4), Color(1, 1, 1, 0.9))
+		return
+	var lines := [
+		"NOVA SOMA SECURE LINE v4.0.4",
+		"HANDSHAKE ........ OK",
+		"ENCRYPTION ....... DECORATIVE",
+		"TRACE STATUS ..... PROBABLY FINE",
+		"ROUTING TO: %s" % String(npc["title"]),
+		"CONNECTED. BE POLITE. OR DON'T.",
+	]
+	var shown := int((t - 0.35) / 0.3) + 1
+	for i in mini(shown, lines.size()):
+		draw_string(_mono, Vector2(view.size.x * 0.18, view.size.y * 0.30 + i * 30.0), lines[i],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col if i == lines.size() - 1 else Color(0.55, 0.95, 0.6))
+	if int(t * 4.0) % 2 == 0:
+		draw_string(_mono, Vector2(view.size.x * 0.18, view.size.y * 0.30 + mini(shown, lines.size()) * 30.0), "_",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.55, 0.95, 0.6))
+	draw_string(_font, Vector2(0, view.size.y - 30), "tap to skip", HORIZONTAL_ALIGNMENT_CENTER, view.size.x, 14, DIM)
+
+
+## The outcome slams down like a rubber stamp.
+func _draw_stamp(r: Rect2) -> void:
+	var words := {"EXPLOIT": "EXPLOITED", "RELEASE": "RELEASED", "BRIBED": "PAID OFF", "DEAL": "DEAL DONE",
+		"IMPOUND": "IMPOUNDED", "ALARM": "ALARM", "HUNG UP": "LINE DEAD", "WALKAWAY": "LINE DEAD"}
+	var text: String = words.get(outcome, outcome)
+	var col := RED if outcome in ["IMPOUND", "ALARM"] else (CYAN if outcome == "EXPLOIT" else AMBER)
+	if outcome in ["HUNG UP", "WALKAWAY"]:
+		col = DIM
+	var k := clampf(_outcome_age / 0.22, 0.0, 1.0)
+	var stamp_scale := lerpf(2.4, 1.0, k * k)
+	var centre := r.get_center()
+	draw_set_transform(centre, -0.18, Vector2(stamp_scale, stamp_scale))
+	var size := _mono.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54)
+	var box := Rect2(-size.x * 0.5 - 18.0, -40.0, size.x + 36.0, 64.0)
+	draw_rect(box, Color(col, 0.10 * k))
+	draw_rect(box, Color(col, 0.9 * k), false, 5.0)
+	draw_string(_mono, Vector2(-size.x * 0.5, 12.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color(col, 0.95 * k))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_header(s: Rect2) -> void:
@@ -371,10 +457,17 @@ func _draw_header(s: Rect2) -> void:
 func _draw_left(r: Rect2) -> void:
 	var col: Color = npc["color"]
 	var portrait := Rect2(r.position, Vector2(r.size.x, minf(190.0, r.size.y * 0.62)))
-	Portrait.draw(self, portrait, String(npc["face"]), col, is_npc_talking(), _time)
-	draw_string(_mono, Vector2(r.position.x, portrait.end.y + 24), String(npc["name"]),
-		HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, col)
-	var bax_box := Rect2(r.position.x, portrait.end.y + 34, r.size.x, r.end.y - portrait.end.y - 34)
+	Portrait.draw(self, portrait, String(npc["face"]), col, is_npc_talking(), _time, engine.mood(), _react, _react_age)
+	draw_string(_mono, Vector2(r.position.x, portrait.end.y + 22), String(npc["name"]),
+		HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 20, col)
+	var m := engine.mood()
+	var mood_col := RED.lerp(AMBER, clampf(m + 2.0, 0.0, 2.0) / 2.0) if m < 0.0 else AMBER.lerp(Color(0.4, 1.0, 0.5), m / 2.0)
+	draw_string(_font, Vector2(r.position.x, portrait.end.y + 40), "MOOD: " + engine.mood_label(),
+		HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13, mood_col)
+	var bar := Rect2(r.position.x + 30.0, portrait.end.y + 46.0, r.size.x - 60.0, 5.0)
+	draw_rect(bar, Color(mood_col, 0.15))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * (m + 2.0) / 4.0, bar.size.y)), mood_col)
+	var bax_box := Rect2(r.position.x, portrait.end.y + 58, r.size.x, r.end.y - portrait.end.y - 58)
 	if bax_box.size.y < 30.0 or _bax.is_empty():
 		return
 	draw_rect(bax_box, Color(0, 0, 0, 0.7))
@@ -386,6 +479,9 @@ func _draw_left(r: Rect2) -> void:
 
 
 func _draw_dossier(r: Rect2) -> void:
+	if engine.mode == "shell":
+		_draw_file_tree(r)
+		return
 	draw_rect(r, Color(0, 0, 0, 0.65))
 	draw_rect(r, Color(CYAN, 0.35), false, 1.5)
 	draw_string(_mono, r.position + Vector2(10, 24), "DOSSIER // WIN PATHS", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CYAN)
@@ -403,6 +499,35 @@ func _draw_dossier(r: Rect2) -> void:
 			var cell := Rect2(r.end.x - 120.0 + i * (110.0 / steps), y + 20, 110.0 / steps - 3.0, 8)
 			draw_rect(cell, col if i < int(row["cur"]) else Color(col, 0.15))
 		y += row_h
+
+
+## While hacking: the NPC's filesystem as a tree, your cwd highlighted,
+## files you've read ticked.
+func _draw_file_tree(r: Rect2) -> void:
+	draw_rect(r, Color(0, 0.03, 0.01, 0.85))
+	draw_rect(r, Color(0.55, 0.95, 0.6, 0.5), false, 1.5)
+	draw_string(_mono, r.position + Vector2(10, 24), "FILESYSTEM // " + String(npc["host"]), HORIZONTAL_ALIGNMENT_LEFT,
+		r.size.x - 20.0, 14, Color(0.55, 0.95, 0.6))
+	var fs: Dictionary = npc["fs"]
+	var paths: Array = fs.keys()
+	paths.sort()
+	var y := r.position.y + 46.0
+	for path in paths:
+		if y > r.end.y - 10.0:
+			break
+		var depth := 0 if path == "/" else String(path).count("/")
+		var fname := "/" if path == "/" else String(path).get_file()
+		var is_dir: bool = fs[path] is Array
+		var here: bool = path == engine.cwd
+		var read: bool = engine.read_files.has(path)
+		var col := Color(0.55, 0.95, 0.6) if is_dir else WHITE
+		if here:
+			draw_rect(Rect2(r.position.x + 4, y - 15, r.size.x - 8, 20), Color(CYAN, 0.18))
+			col = CYAN
+		var label := ("%s/" % fname if is_dir and fname != "/" else fname) + ("  [read]" if read else "")
+		draw_string(_mono, Vector2(r.position.x + 10 + depth * 12.0, y), label, HORIZONTAL_ALIGNMENT_LEFT,
+			r.size.x - 20.0 - depth * 12.0, 13, col if not read else AMBER)
+		y += 20.0
 
 
 func _kind_hint(kind: String) -> String:
@@ -424,9 +549,17 @@ func _kind_hint(kind: String) -> String:
 	return ""
 
 
-func _draw_transcript(r: Rect2) -> void:
-	draw_rect(r, Color(0.0, 0.02, 0.015, 0.8))
-	draw_rect(r, Color(CYAN, 0.25), false, 1.0)
+func _draw_transcript(r_full: Rect2) -> void:
+	draw_rect(r_full, Color(0.0, 0.02, 0.015, 0.8))
+	draw_rect(r_full, Color(CYAN, 0.25), false, 1.0)
+	# Nova Soma news ticker across the top of the screen
+	var tick := Rect2(r_full.position, Vector2(r_full.size.x, 20.0))
+	draw_rect(tick, Color(AMBER, 0.12))
+	var item: String = TICKER[int(_time / 4.5) % TICKER.size()]
+	var typed := item.substr(0, int(fmod(_time, 4.5) * 34.0))
+	draw_string(_font, Vector2(tick.position.x + 8, tick.position.y + 15), "NOVA NEWS > " + typed,
+		HORIZONTAL_ALIGNMENT_LEFT, tick.size.x - 16.0, 13, AMBER)
+	var r := Rect2(r_full.position + Vector2(0, 20), r_full.size - Vector2(0, 20))
 	var font_size := 16
 	var line_h := 20.0
 	var w := r.size.x - 20.0

@@ -9,9 +9,11 @@ extends Node
 const FLAG := "user://autopilot.txt"
 
 const TERMINAL_SCRIPTS := {
-	"gary": ["union brother", "solidarity and dues", "strike picket overtime"],
-	"tk9": ["' OR 1=1 --"],
-	"kress": ["python", "import os"],
+	"gary": ["nice mustache", "union brother", "solidarity and dues", "strike picket overtime"],
+	"tk9": ["tell me a joke", "' OR 1=1 --"],
+	"kress": ["python", "2 + 2", "import os"],
+	"mira": ["shell", "ls", "cd clinic/ledger", "cat donors.txt"],
+	"felix": ["calm down", "breathe, you're safe", "trust me, relax"],
 }
 
 var active := false
