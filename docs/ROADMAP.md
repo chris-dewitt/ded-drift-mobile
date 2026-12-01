@@ -40,7 +40,7 @@ Each phase ends with a playable APK on a real device. One PR per phase
 - [ ] Save-fuzz tests: corrupt, oversized or hostile JSON loads a fresh state without crashing
 
 ## M.4 — Terminal core (offline)
-- [x] TerminalScreen layout. CRT keyboard with code row. System-keyboard toggle. Scan chips insert text. Terminal every 3rd jump (Chris, Nov 26)
+- [x] TerminalScreen layout. CRT keyboard with code row. System-keyboard toggle. Scan chips insert text. Terminal after a random 2 or 3 jumps (Chris, Dec 1)
 - [x] Rule engine: normalize, negation, path matching, patience, outcomes. Economy rules (EXPLOIT 5k / RELEASE 2.5k / dual ledger / broke counter-offer). Hardening not yet
 - [x] NPC data (GDScript dictionaries for now) + schema tests (≥15 keywords, ≥3 paths, ≥1 systems path, every path reachable by a scripted playthrough, bribe label)
 - [~] Shell mode (whitelisted commands over the NPC filesystem). SQL matcher. REPL with structural danger detection + own arithmetic parser (no eval, ever). TAB complete and history not yet

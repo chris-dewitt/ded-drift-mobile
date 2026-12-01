@@ -17,7 +17,7 @@ Newtonian flight, NLP terminals, delivery corridors.
 - **Debris and salvage.** Shoot rocks for credits, grab scrap (credits) and patch kits (hull).
 - **Death costs you.** Decanting invoice, debt goes up, retry the sector you died on. Debt, clones and chapters persist between sessions.
 - **More hostiles.** Krellborn pirate raiders (sector 2+) circle and shoot; Nova Soma Compliance drones (sector 3+) chase and explode.
-- **Terminals every 3rd jump.** Negotiate with Gary (Local 404), TK-9 (customs droid) or Kress (fixer) on a CRT keyboard with keyword chips, or hack them: shell (SH), SQL injection, Python (>>>), prompt injection. Dossier shows every win path. Honest numbers: exploit +5,000, release +2,500, bribes and purchases hit credits AND debt, 3 failed hacks sound the alarm.
+- **Terminals every 2–3 jumps (random).** Negotiate with Gary (Local 404), TK-9 (customs droid) or Kress (fixer) on a CRT keyboard with keyword chips, or hack them: shell (SH), SQL injection, Python (>>>), prompt injection. Dossier shows every win path. Honest numbers: exploit +5,000, release +2,500, bribes and purchases hit credits AND debt, 3 failed hacks sound the alarm.
 - **Soul.** Procedural synth soundtrack (D minor, Blade-Runner-ish) that follows the danger, SFX, Bax voice blips, CRT post-process, corporate-hellscape backdrop with Nova Soma ads.
 - **Not in yet:** shops, docking and delivery tunnels (next), loadout, settings menu.
 

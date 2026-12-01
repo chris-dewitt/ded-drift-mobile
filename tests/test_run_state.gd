@@ -66,12 +66,26 @@ func test_corrupt_save_loads_defaults() -> void:
 	rs.free()
 
 
-func test_terminal_every_third_jump() -> void:
+func test_terminal_after_random_two_or_three_jumps() -> void:
 	var rs := _fresh()
-	assert_false(rs.complete_sector()["terminal"], "jump 1")
-	assert_false(rs.complete_sector()["terminal"], "jump 2")
-	assert_true(rs.complete_sector()["terminal"], "jump 3 brings a terminal")
-	assert_eq(rs.after_terminal, "flight")
+	rs.rng.seed = 1
+	var gaps := {}
+	var since := 0
+	for _i in 200:
+		since += 1
+		if rs.complete_sector()["terminal"]:
+			gaps[since] = true
+			since = 0
+		assert_true(int(rs.meta["terminal_in"]) >= 1 and int(rs.meta["terminal_in"]) <= 3, "countdown stays in range")
+	for g in gaps:
+		assert_true(g == 2 or g == 3 or g == 3, "gap %d is 2 or 3 (first gap may be 3)" % g)
+	assert_true(gaps.has(2) and gaps.has(3), "both gaps happen")
+	rs.free()
+
+
+func test_finish_terminal_applies_engine_totals() -> void:
+	var rs := _fresh()
+	rs.after_terminal = "flight"
 	rs.credits = 100
 	rs.finish_terminal(5000, 0, -20.0, true)
 	assert_eq(rs.credits, 5100, "terminal winnings land in run credits")
@@ -79,4 +93,3 @@ func test_terminal_every_third_jump() -> void:
 	assert_true(rs.barges_alerted, "alarm alerts the next sector")
 	assert_eq(int(rs.meta["terminals"]), 1, "next terminal rotates NPC")
 	rs.free()
-

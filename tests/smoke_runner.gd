@@ -108,6 +108,8 @@ func _run() -> void:
 	_check(flight.jump_ready, "gate opens when the timer runs out")
 	_check(barge_seen, "a repo barge spawns")
 	_check(fired, "guns fire")
+	_check(flight.hud.comm_text() != "", "comm chatter plays (Gary / Nova Soma PA)")
+	_check(flight.hud.bax_text() != "", "Bax talks")
 	await _frames(3)  # draw code runs with everything on screen
 
 	print("smoke: jump -> cleared -> next sector")
@@ -197,10 +199,10 @@ func _run() -> void:
 	await _frames(4)
 	_check(_scene_name() == "TitleScreen", "tap after death returns to the title")
 
-	print("smoke: every 3rd jump -> terminal -> next sector")
+	print("smoke: terminal jump -> terminal -> next sector")
 	var rs = root.get_node("RunState")
 	rs.sector = 3
-	rs.meta["jumps"] = 2
+	rs.meta["terminal_in"] = 1
 	rs.meta["terminals"] = 0  # Gary answers
 	current_scene._unhandled_input(tap)
 	await _frames(4)

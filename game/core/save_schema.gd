@@ -14,6 +14,7 @@ const META_FIELDS := {
 	"chapters_completed": [0, 6, 0],
 	"jumps": [0, 1_000_000_000, 0],
 	"terminals": [0, 1_000_000_000, 0],
+	"terminal_in": [1, 3, 3],  # jumps left until the next terminal (randomly 2 or 3)
 }
 
 

@@ -1,5 +1,5 @@
 extends Node2D
-## Terminal encounter (every 3rd jump). A retro terminal in a corporate
+## Terminal encounter (after a random 2 or 3 jumps). A retro terminal in a corporate
 ## hellscape: procedural CRT portrait, transcript, keyword chips, CRT keyboard,
 ## dossier of every win path, Bax heckling on the left.
 ##

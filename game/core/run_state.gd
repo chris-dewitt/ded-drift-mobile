@@ -9,7 +9,9 @@ const HULL_MAX := 100.0
 const SECTORS := 5
 const DEATH_FEES := [0, 6000, 9000, 13000, 18000, 24000]  # by sector reached
 const CHAPTER_PAYOUT := 30000
-const JUMPS_PER_TERMINAL := 3
+## A terminal arrives after a random 2 or 3 jumps (Chris, Dec 1).
+const TERMINAL_GAP_MIN := 2
+const TERMINAL_GAP_MAX := 3
 
 var save_path := "user://meta.json"
 var meta: Dictionary = SaveSchema.default_meta()
@@ -20,9 +22,11 @@ var credits := 0
 var after_terminal := "flight"
 ## Set by a terminal security alarm: next sector's barges start hunting at once.
 var barges_alerted := false
+var rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	rng.randomize()
 	load_meta()
 
 
@@ -36,7 +40,10 @@ func start_run() -> void:
 func complete_sector() -> Dictionary:
 	var cleared := sector
 	meta["jumps"] = int(meta["jumps"]) + 1
-	var terminal := int(meta["jumps"]) % JUMPS_PER_TERMINAL == 0
+	meta["terminal_in"] = int(meta["terminal_in"]) - 1
+	var terminal := int(meta["terminal_in"]) <= 0
+	if terminal:
+		meta["terminal_in"] = rng.randi_range(TERMINAL_GAP_MIN, TERMINAL_GAP_MAX)
 	if sector < SECTORS:
 		sector += 1
 		after_terminal = "flight"

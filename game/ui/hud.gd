@@ -25,6 +25,11 @@ var _font: Font
 var _bax_text := ""
 var _bax_age := 99.0
 var _bax_shown := 0
+var _comm_speaker := ""
+var _comm_text := ""
+var _comm_color := Color.WHITE
+var _comm_age := 99.0
+const COMM_HOLD := 5.0
 var _audio: Node
 
 
@@ -42,12 +47,24 @@ func show_bax(line: String) -> void:
 	_bax_shown = 0
 
 
+func show_comm(speaker: String, line: String, color: Color) -> void:
+	_comm_speaker = speaker
+	_comm_text = line
+	_comm_color = color
+	_comm_age = 0.0
+
+
+func comm_text() -> String:
+	return _comm_text
+
+
 func bax_text() -> String:
 	return _bax_text
 
 
 func _process(delta: float) -> void:
 	_bax_age += delta
+	_comm_age += delta
 	# Bax's voice: a blip every couple of typed characters.
 	var shown := mini(_bax_text.length(), int(_bax_age * BAX_CPS))
 	if shown > _bax_shown:
@@ -63,7 +80,10 @@ func _draw() -> void:
 	_draw_damage(safe)
 	_draw_top_bar(safe)
 	_draw_bax(safe)
+	_draw_comm(safe)
 	_draw_indicators(safe)
+	if flight.elapsed < 3.2 and flight.is_playing():
+		_draw_sector_card(safe)
 	if flight.run.sector == 1 and flight.elapsed < 9.0 and flight.is_playing():
 		_draw_tutorial(safe)
 	if flight.paused:
@@ -143,6 +163,42 @@ func _draw_bax(safe: Rect2) -> void:
 	_text(box.position + Vector2(12, 22), "BAX", 16, Color(AMBER, alpha))
 	draw_multiline_string(_font, box.position + Vector2(56, 22), shown, HORIZONTAL_ALIGNMENT_LEFT,
 		w - 68.0, 18, -1, Color(WHITE, alpha))
+
+
+## Incoming transmissions from other ships, top right, like a comm screen.
+func _draw_comm(safe: Rect2) -> void:
+	if _comm_text.is_empty() or _comm_age > COMM_HOLD + 0.5:
+		return
+	var alpha := clampf((COMM_HOLD + 0.5 - _comm_age) / 0.5, 0.0, 1.0) * clampf(_comm_age / 0.15, 0.0, 1.0)
+	var w := minf(500.0, safe.size.x * 0.40)
+	var full := _font.get_multiline_string_size(_comm_text, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 17)
+	var box := Rect2(safe.end.x - w - 16.0, safe.position.y + 62.0, w, full.y + 40.0)
+	draw_rect(box, Color(0, 0, 0, 0.75 * alpha))
+	draw_rect(box, Color(_comm_color, 0.15 * alpha), false, 8.0)
+	draw_rect(box, Color(_comm_color, alpha), false, 1.5)
+	var live := int(_comm_age * 3.0) % 2 == 0
+	draw_circle(box.position + Vector2(14, 15), 4.0, Color(RED, alpha if live else alpha * 0.3))
+	_text(box.position + Vector2(26, 20), "INCOMING // " + _comm_speaker, 14, Color(_comm_color, alpha))
+	var shown := _comm_text.substr(0, int(_comm_age * 55.0))
+	draw_multiline_string(_font, box.position + Vector2(12, 40), shown, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 17,
+		-1, Color(WHITE, alpha))
+	# a little signal noise across the box
+	var y := box.position.y + fposmod(_comm_age * 90.0, box.size.y)
+	draw_line(Vector2(box.position.x, y), Vector2(box.end.x, y), Color(_comm_color, 0.12 * alpha), 2.0)
+
+
+func _draw_sector_card(safe: Rect2) -> void:
+	var t: float = flight.elapsed
+	var a := clampf(t / 0.3, 0.0, 1.0) * clampf((3.2 - t) / 0.6, 0.0, 1.0)
+	var cy := safe.position.y + safe.size.y * 0.30
+	var slide := (1.0 - clampf(t / 0.4, 0.0, 1.0)) * 120.0
+	draw_rect(Rect2(0, cy - 46, get_viewport_rect().size.x, 92), Color(0, 0, 0, 0.55 * a))
+	draw_line(Vector2(0, cy - 46), Vector2(get_viewport_rect().size.x, cy - 46), Color(AMBER, 0.6 * a), 2.0)
+	draw_line(Vector2(0, cy + 46), Vector2(get_viewport_rect().size.x, cy + 46), Color(AMBER, 0.6 * a), 2.0)
+	_text(Vector2(safe.position.x - slide, cy - 4), "SECTOR %d // %s" % [flight.run.sector, flight.cfg["name"]], 38,
+		Color(AMBER, a), safe.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(safe.position.x + slide, cy + 30), String(flight.cfg.get("flavor", "")), 18, Color(DIM, a),
+		safe.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_indicators(safe: Rect2) -> void:

@@ -65,7 +65,7 @@ func _title(scene: Node) -> void:
 		_action_timer = 5.0
 		var run := get_node("/root/RunState")
 		if _sectors % 4 == 2:
-			run.meta["jumps"] = 2  # next jump brings a terminal
+			run.meta["terminal_in"] = 1  # next jump brings a terminal
 		print("AUTOPILOT: launch")
 		scene._unhandled_input(_tap_event(Vector2(640, 420)))
 
