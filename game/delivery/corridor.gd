@@ -684,7 +684,7 @@ func _draw_background(left: float, view: Vector2, th: Dictionary) -> void:
 	# far layer: windows onto space with distant billboards
 	var far := left * 0.25
 	var span := 520.0
-	var start := floor((left - far) / span) - 1.0
+	var start := floorf((left - far) / span) - 1.0
 	for i in range(int(start), int(start) + int(view.x / span) + 3):
 		var x := i * span + far
 		var win := Rect2(x + 60, 90, 300, 170)
@@ -705,7 +705,7 @@ func _draw_background(left: float, view: Vector2, th: Dictionary) -> void:
 	# mid layer: pipes and server racks
 	var mid := left * 0.55
 	var pspan := 260.0
-	var pstart := floor((left - mid) / pspan) - 1.0
+	var pstart := floorf((left - mid) / pspan) - 1.0
 	for i in range(int(pstart), int(pstart) + int(view.x / pspan) + 3):
 		var x := i * pspan + mid
 		draw_rect(Rect2(x, 300, 18, 300), Color(th["wall"], 0.55))
