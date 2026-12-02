@@ -40,6 +40,9 @@ var cwd := "/"
 var credits := 0  # run credits available to spend (synced by the caller)
 var outcome := ""
 var bribe_named := false
+var used_quips := {}
+var read_files := {}
+var rejects_in_row := 0
 
 var _sql := RegEx.create_from_string("(?i)" + SQL_PATTERN)
 var _num := RegEx.create_from_string("(\\d[\\d,]{1,8})")
@@ -98,7 +101,7 @@ func dossier() -> Array:
 
 func _result() -> Dictionary:
 	return {"lines": [], "bax": "", "sound": "", "outcome": "", "credits": 0, "debt": 0, "hull": 0.0,
-		"alarm": false}
+		"alarm": false, "react": "", "hint": ""}
 
 
 ## Process one line of player input.
@@ -193,8 +196,64 @@ func _talk(r: Dictionary, text: String, low: String) -> Dictionary:
 		_npc(r, lines[mini(int(progress[key]) - 1, lines.size() - 1)] if not lines.is_empty() else "...Go on.")
 		r["bax"] = "progress"
 		r["sound"] = "key"
+		r["react"] = "pleased"
+		rejects_in_row = 0
 		return r
+	# Off-topic but in character: a quip, free the first time.
+	var quips: Dictionary = npc.get("quips", {})
+	for t in tokens:
+		if quips.has(t) and not used_quips.has(t):
+			used_quips[t] = true
+			_npc(r, String(quips[t]))
+			r["react"] = "amused"
+			r["sound"] = "key"
+			return r
+	rejects_in_row += 1
+	if rejects_in_row >= 2:
+		var word := hint_word()
+		if word != "":
+			r["hint"] = word
 	return _lose_patience(r, _next_reject())
+
+
+## A keyword the player hasn't tried yet from the least-finished talk path.
+func hint_word() -> String:
+	var best_word := ""
+	var best_frac := 2.0
+	for p in npc["paths"]:
+		if p["kind"] != "talk":
+			continue
+		var frac := float(progress[p["key"]]) / float(p["steps"])
+		if frac >= best_frac:
+			continue
+		for w in p.get("words", []):
+			if not used.has(w):
+				best_word = w
+				best_frac = frac
+				break
+	return best_word
+
+
+## -2 (hostile) .. +2 (friendly): patience left vs. best path progress.
+func mood() -> float:
+	var best := 0.0
+	for p in npc["paths"]:
+		best = maxf(best, float(progress[p["key"]]) / float(p.get("steps", 1)))
+	var pat := float(patience) / float(npc["patience"])
+	return clampf(best * 2.5 - (1.0 - pat) * 2.5, -2.0, 2.0)
+
+
+func mood_label() -> String:
+	var m := mood()
+	if m <= -1.2:
+		return "HOSTILE"
+	if m <= -0.4:
+		return "IRRITATED"
+	if m < 0.4:
+		return "NEUTRAL"
+	if m < 1.2:
+		return "WARMING UP"
+	return "FRIENDLY"
 
 
 func _tokens(low: String) -> Array:
@@ -275,6 +334,8 @@ func _shell(r: Dictionary, text: String) -> Dictionary:
 	r["sound"] = "key"
 	if res["sudo"]:
 		return _systems_fail(r)
+	if res["read"] != "":
+		read_files[res["read"]] = true
 	var sh := _path_of_kind("shell")
 	if sh != {} and res["read"] == sh.get("file", ""):
 		return _win(r, sh)
@@ -301,6 +362,7 @@ func _repl(r: Dictionary, text: String) -> Dictionary:
 func _systems_fail(r: Dictionary) -> Dictionary:
 	fails += 1
 	r["sound"] = "deny"
+	r["react"] = "shocked"
 	if fails >= MAX_SYSTEMS_FAILS:
 		r["lines"].append(["err", "!! SECURITY ALERT !!"])
 		r["alarm"] = true
@@ -330,6 +392,8 @@ func _lose_patience(r: Dictionary, line: String) -> Dictionary:
 	_npc(r, line)
 	if r["bax"] == "":
 		r["bax"] = "reject"
+	if r["react"] == "":
+		r["react"] = "angry"
 	r["sound"] = "deny"
 	return r
 
@@ -365,6 +429,7 @@ func _finish(r: Dictionary, kind: String, line: String) -> Dictionary:
 		_npc(r, line)
 	r["outcome"] = kind
 	r["bax"] = "outcome_" + kind.to_lower()
+	r["react"] = "angry" if kind in ["IMPOUND", "ALARM", "WALKAWAY"] else "shocked" if kind == "EXPLOIT" else "pleased"
 	if r["sound"] == "" or r["sound"] == "key":
 		r["sound"] = "release"
 	return r

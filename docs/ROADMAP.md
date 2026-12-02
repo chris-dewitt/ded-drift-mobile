@@ -40,7 +40,7 @@ Each phase ends with a playable APK on a real device. One PR per phase
 - [ ] Save-fuzz tests: corrupt, oversized or hostile JSON loads a fresh state without crashing
 
 ## M.4 — Terminal core (offline)
-- [x] TerminalScreen layout. CRT keyboard with code row. System-keyboard toggle. Scan chips insert text. Terminal every 3rd jump (Chris, Nov 26)
+- [x] TerminalScreen layout. CRT keyboard with code row. System-keyboard toggle. Scan chips insert text. Terminal after a random 2 or 3 jumps (Chris, Dec 1)
 - [x] Rule engine: normalize, negation, path matching, patience, outcomes. Economy rules (EXPLOIT 5k / RELEASE 2.5k / dual ledger / broke counter-offer). Hardening not yet
 - [x] NPC data (GDScript dictionaries for now) + schema tests (≥15 keywords, ≥3 paths, ≥1 systems path, every path reachable by a scripted playthrough, bribe label)
 - [~] Shell mode (whitelisted commands over the NPC filesystem). SQL matcher. REPL with structural danger detection + own arithmetic parser (no eval, ever). TAB complete and history not yet
@@ -48,10 +48,10 @@ Each phase ends with a playable APK on a real device. One PR per phase
 - [x] Port **Gary**, **TK-9**, **Kress** (rotating). Toll terminals mid-sector not yet
 
 ## M.5 — Delivery
-- [ ] Dock: align beat (ring line bonus) and land beat (ALIGN + hold BURN, graded)
-- [ ] Corridor controller (coyote, buffer, variable jump, sprint, ladders, ACTION context button)
-- [ ] Room system plus Ch1 rooms (6–7), checkpoints, chip chains, stars, tally screen
-- [ ] Payout card and debt adjustment
+- [x] Dock: approach rings bonus, ALIGN + hold BURN, graded SILK / FIRM / ROUGH
+- [x] Corridor controller (coyote, buffer, variable jump, sprint, ladders, ACTION context button)
+- [x] Room system + six rooms (tools/rooms.py), checkpoints, chip chains, secrets, power-ups, drones, lasers, vents, NPCs, stars, tally. CI bot must finish every room
+- [x] Tally pays the chapter: graded base + rings + chips + secrets + punctuality + run credits (half if escorted out)
 
 ## M.6 — Full loop systems
 - [ ] Shops (after sectors 2 and 4, dual-ledger display)

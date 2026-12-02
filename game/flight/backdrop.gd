@@ -13,6 +13,22 @@ const SLOGANS := [
 	["DECANT-U", "2ND BODY 50% OFF*"],
 	["COMPLIANCE IS FREEDOM", "REPORT IRREGULAR COURIERS"],
 	["KRESS & SON", "NO QUESTIONS. SOME ANSWERS."],
+	["GARY'S REPO & SON", "WE TAKE IT ALL. EVEN THE CUP HOLDER."],
+	["CLONEBANK", "YOUR MEMORIES, OUR COLLATERAL"],
+	["KRELLBORN SALVAGE", "WE FIND THINGS. FIRST."],
+	["SOMACOLA ZERO", "ZERO SUGAR. ZERO RIGHTS."],
+	["RECALL NOTICE: BAX-7", "UNIT MAY EXHIBIT 'FEELINGS'"],
+	["DEBT CONSOLIDATION", "ONE BIG DEBT. SO SIMPLE."],
+	["NOVA SOMA INSURANCE", "WE COVER EVERYTHING BUT YOU"],
+	["THE ROOST", "LAST BAR BEFORE THE VOID"],
+]
+const BANNERS := [
+	"NOVA SOMA: DEBT IS A JOURNEY",
+	"TODAY ONLY: 0% APR FOR 0 DAYS",
+	"LOST A LIMB? DECANT-U HAS SPARES",
+	"LOCAL 404 IS HIRING. BRING YOUR OWN HARPOON",
+	"SOMACOLA: NOW LEGALLY A BEVERAGE",
+	"REPORT UNLICENSED OPTIMISM",
 ]
 const SMOG_COLORS := [Color(0.55, 0.08, 0.45), Color(0.05, 0.38, 0.45), Color(0.45, 0.22, 0.05)]
 const NEON := [Color(1.0, 0.28, 0.78), Color(0.25, 0.92, 0.86), Color(1.0, 0.70, 0.28)]
@@ -52,7 +68,18 @@ static func generate(sector: int, world: Rect2) -> Dictionary:
 			"color": NEON[(i + sector) % NEON.size()],
 			"phase": rng.randf() * 10.0,
 		})
-	return {"smog": smog, "slabs": slabs, "boards": boards}
+	var traffic := []
+	for i in 5:
+		traffic.append({
+			"y": rng.randf_range(0.12, 0.88),
+			"speed": rng.randf_range(18.0, 46.0) * (1.0 if i % 2 == 0 else -1.0),
+			"len": rng.randf_range(150.0, 300.0),
+			"phase": rng.randf(),
+			"kind": "ad" if i == 2 or i == 4 else "freighter",
+			"text": BANNERS[(sector + i) % BANNERS.size()],
+			"color": NEON[i % NEON.size()],
+		})
+	return {"smog": smog, "slabs": slabs, "boards": boards, "traffic": traffic}
 
 
 static func _place(anchor: Vector2, centre: Vector2, parallax: float) -> Vector2:
@@ -70,6 +97,7 @@ static func draw(ci: CanvasItem, data: Dictionary, centre: Vector2, view: Vector
 		var c: Color = s["color"]
 		for k in 5:
 			ci.draw_circle(p, r * (1.0 - k * 0.17), Color(c, 0.035))
+	_draw_traffic(ci, data.get("traffic", []), centre, view, time, font)
 	# Arcology slabs (far)
 	for slab in data["slabs"]:
 		var p := _place(slab["pos"], centre, 0.28)
@@ -110,3 +138,42 @@ static func draw(ci: CanvasItem, data: Dictionary, centre: Vector2, view: Vector
 		for k in 6:  # scan bars rolling over the ad
 			var y := rect.position.y + fposmod(t * 40.0 + k * 22.0, rect.size.y)
 			ci.draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), Color(0, 0, 0, 0.25), 2.0)
+
+
+## Distant traffic: freight haulers and ad drones crossing the sky on their own
+## schedule. Anchored to the view so there's always something moving.
+static func _draw_traffic(ci: CanvasItem, traffic: Array, centre: Vector2, view: Vector2, time: float, font: Font) -> void:
+	var top_left := centre - view * 0.5
+	var span := view.x + 700.0
+	for tr in traffic:
+		var speed: float = tr["speed"]
+		var x := top_left.x - 350.0 + fposmod(float(tr["phase"]) * span + time * speed, span)
+		var y := top_left.y + float(tr["y"]) * view.y + sin(time * 0.3 + float(tr["phase"]) * 9.0) * 6.0
+		var dir := 1.0 if speed > 0.0 else -1.0
+		var c: Color = tr["color"]
+		if tr["kind"] == "freighter":
+			var length: float = tr["len"]
+			var hull := Rect2(x - length * 0.5, y - 9.0, length, 18.0)
+			ci.draw_rect(hull, Color(0.06, 0.065, 0.08, 0.9))
+			ci.draw_rect(hull, Color(0.3, 0.32, 0.4, 0.5), false, 1.0)
+			var boxes := int(length / 22.0)
+			for k in boxes:
+				var bc: Color = [Color(0.5, 0.2, 0.15), Color(0.15, 0.35, 0.45), Color(0.5, 0.42, 0.15)][(k * 7 + int(length)) % 3]
+				ci.draw_rect(Rect2(hull.position.x + 6.0 + k * 20.0, y - 17.0, 18.0, 8.0), Color(bc, 0.7))
+			var stern := hull.position.x if dir > 0.0 else hull.end.x
+			ci.draw_circle(Vector2(stern, y), 5.0 + sin(time * 20.0) * 1.5, Color(1.0, 0.5, 0.15, 0.35))
+			if fmod(time + float(tr["phase"]) * 3.0, 1.4) < 0.2:
+				ci.draw_circle(Vector2(hull.position.x + length * 0.5, y - 18.0), 2.0, Color(1.0, 0.25, 0.2))
+		else:
+			var text: String = tr["text"]
+			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 20.0
+			var drone := Vector2(x, y)
+			var banner_x := x - w - 30.0 if dir > 0.0 else x + 30.0
+			ci.draw_line(drone, Vector2(banner_x + (w if dir > 0.0 else 0.0), y), Color(0.6, 0.6, 0.7, 0.4), 1.0)
+			ci.draw_circle(drone, 5.0, Color(0.08, 0.08, 0.1))
+			ci.draw_arc(drone, 7.0, time * 8.0, time * 8.0 + 2.0, 8, Color(c, 0.7), 1.5)
+			var banner := Rect2(banner_x, y - 11.0, w, 22.0)
+			ci.draw_rect(banner, Color(c.r * 0.12, c.g * 0.12, c.b * 0.12, 0.85))
+			ci.draw_rect(banner, Color(c, 0.8), false, 1.0)
+			ci.draw_string(font, banner.position + Vector2(10, 16), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(c, 0.95))
+

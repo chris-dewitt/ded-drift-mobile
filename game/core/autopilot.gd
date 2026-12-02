@@ -9,9 +9,11 @@ extends Node
 const FLAG := "user://autopilot.txt"
 
 const TERMINAL_SCRIPTS := {
-	"gary": ["union brother", "solidarity and dues", "strike picket overtime"],
-	"tk9": ["' OR 1=1 --"],
-	"kress": ["python", "import os"],
+	"gary": ["nice mustache", "union brother", "solidarity and dues", "strike picket overtime"],
+	"tk9": ["tell me a joke", "' OR 1=1 --"],
+	"kress": ["python", "2 + 2", "import os"],
+	"mira": ["shell", "ls", "cd clinic/ledger", "cat donors.txt"],
+	"felix": ["calm down", "breathe, you're safe", "trust me, relax"],
 }
 
 var active := false
@@ -51,6 +53,10 @@ func _process(delta: float) -> void:
 			_flight(scene)
 		"TerminalScreen":
 			_terminal(scene)
+		"Dock":
+			_dock(scene)
+		"Corridor":
+			_corridor(scene)
 
 
 func _tap_event(pos: Vector2) -> InputEventScreenTouch:
@@ -65,7 +71,7 @@ func _title(scene: Node) -> void:
 		_action_timer = 5.0
 		var run := get_node("/root/RunState")
 		if _sectors % 4 == 2:
-			run.meta["jumps"] = 2  # next jump brings a terminal
+			run.meta["terminal_in"] = 1  # next jump brings a terminal
 		print("AUTOPILOT: launch")
 		scene._unhandled_input(_tap_event(Vector2(640, 420)))
 
@@ -122,3 +128,37 @@ func _terminal(scene: Node) -> void:
 	scene.buffer += line.substr(3)
 	print("AUTOPILOT: terminal says '%s'" % line)
 	scene.keyboard.press("ENTER")
+
+
+func _dock(scene: Node) -> void:
+	match int(scene.stage):
+		0:  # APPROACH: steer at the next ring
+			for r in scene.rings:
+				if not r["hit"]:
+					scene.debug_target_y = float(r["y"])
+					break
+		1:  # ALIGN: tap near the centre
+			if absf(float(scene.needle)) < 0.12:
+				print("AUTOPILOT: dock align")
+				scene.press_align()
+		2:  # BURN: hold ~1.2 s
+			if float(scene.burn_time) < 1.2:
+				scene.set_burn(true)
+			else:
+				scene.set_burn(false)
+		3:
+			if _scene_time > 3.0 and _action_timer <= 0.0:
+				_action_timer = 5.0
+				print("AUTOPILOT: docked %s -> tunnel" % scene.grade)
+				scene.go_to_tunnel()
+
+
+func _corridor(scene: Node) -> void:
+	if scene.bot == null:
+		scene.bot = load("res://game/delivery/corridor_bot.gd").new()
+		print("AUTOPILOT: tunnel bot engaged")
+	if int(scene.phase) == 2 and float(scene.wipe_t) > 3.0 and _action_timer <= 0.0:
+		_action_timer = 5.0
+		print("AUTOPILOT: tunnel tally %d stars, failed=%s" % [scene.tally.get("stars", 0), scene.failed])
+		scene.controls.inject_tap()
+

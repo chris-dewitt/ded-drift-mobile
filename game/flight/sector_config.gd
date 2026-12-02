@@ -2,6 +2,13 @@ extends RefCounted
 ## Per-sector tuning for the five sectors of a chapter.
 
 const NAMES := ["THE SHALLOWS", "SLAG BELT", "GRAVE ORBIT", "404 TERRITORY", "NOVA SOMA APPROACH"]
+const FLAVOR := [
+	"Shallow gravity, shallow pockets. Nova Soma's training wheels.",
+	"Ore haulers' graveyard. Mind the slag, and the Krellborn who live in it.",
+	"Where old couriers drift forever. Wave at them. They can't wave back.",
+	"Local 404 home turf. Every buoy here has a repo clause.",
+	"The last stretch before the delivery dock. Compliance drones hunt in packs.",
+]
 const DURATION := [40.0, 48.0, 56.0, 64.0, 72.0]
 const WELLS := [2, 3, 3, 4, 4]
 const DEBRIS := [10, 14, 17, 20, 24]
@@ -16,6 +23,7 @@ static func for_sector(sector: int) -> Dictionary:
 	var i := clampi(sector, 1, 5) - 1
 	return {
 		"name": NAMES[i],
+		"flavor": FLAVOR[i],
 		"duration": DURATION[i],
 		"wells": WELLS[i],
 		"debris": DEBRIS[i],

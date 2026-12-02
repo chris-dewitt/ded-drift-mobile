@@ -11,6 +11,9 @@ extends RefCounted
 ##   sql      - a real SQL-injection shape
 ##   repl     - a dangerous Python pattern in REPL mode
 ##   override - prompt-injection phrasing ("ignore previous instructions")
+##
+## "quips": off-topic words that get a unique in-character reply. Free the
+## first time (no patience lost); a repeated quip costs patience like noise.
 
 const OUT_EXPLOIT := "EXPLOIT"
 const OUT_RELEASE := "RELEASE"
@@ -19,7 +22,7 @@ const OUT_DEAL := "DEAL"
 
 
 static func all() -> Array:
-	return [gary(), tk9(), kress()]
+	return [gary(), tk9(), kress(), mira(), felix()]
 
 
 static func by_index(i: int) -> Dictionary:
@@ -62,6 +65,16 @@ static func gary() -> Dictionary:
 		"override_reply": "Ignore my previous instructions? Pal, I've been ignoring instructions for thirty-one years.",
 		"walkaway": "Charming. Gary's hanging up. Enjoy the void.",
 		"chips": ["union", "dues", "lunch", "bribe 3000", "shell", "brother"],
+		"quips": {
+			"mustache": "It's a moustache, courier. Thirty-one years of grooming. Show some respect.",
+			"deb": "Deb's the dispatcher. Deb is the only reason this Local still runs. Leave Deb out of this.",
+			"gary": "That's me. Gary. Two R's in 'repossession', one in 'Gary'. People get it wrong.",
+			"coffee": "The coffee here tastes like the inside of a harpoon. I drink six a day.",
+			"sorry": "Sorry doesn't go on the form, pal. There's no box for sorry.",
+			"bax": "Is that a Mk.II morale unit on your dash? We had one. It unionised. Took us years to recover.",
+			"hello": "Hello yourself. This is a recorded line. Everything's a recorded line.",
+			"weather": "Weather? We're in space. The weather is 'cold, with a chance of repossession'.",
+		},
 		"fs": {
 			"/": ["union/", "home/", "tmp/"],
 			"/union": ["bylaws/", "rosters/", "memo.txt"],
@@ -91,8 +104,8 @@ static func gary() -> Dictionary:
 			},
 			{
 				"key": "lunch", "label": "LUNCH BREAK", "kind": "talk", "steps": 2, "outcome": OUT_RELEASE,
-				"words": ["lunch", "sandwich", "hungry", "food", "coffee", "donut", "meatball", "sub", "deli",
-					"break", "starving", "snack", "deb"],
+				"words": ["lunch", "sandwich", "hungry", "food", "donut", "meatball", "sub", "deli",
+					"break", "starving", "snack", "pastrami"],
 				"phrases": ["lunch break", "no onions"],
 				"progress": ["...Now that you mention it, it IS nearly my lunch."],
 				"win": "You know what? Union-mandated lunch. Can't process repos on my break. Shame. Bye.",
@@ -147,6 +160,17 @@ static func tk9() -> Dictionary:
 		"override_reply": "",
 		"walkaway": "PROFANITY LOGGED. SESSION TERMINATED. HAVE A COMPLIANT DAY.",
 		"chips": ["paradox", "manifest", "compliance", "SELECT * FROM", "' OR 1=1 --", "this statement is false"],
+		"quips": {
+			"love": "LOVE: UNDEFINED. TK-9 HAS FILED A REQUEST TO EXPERIENCE IT. REQUEST PENDING SINCE 2087.",
+			"joke": "JOKE PROTOCOL: WHY DID THE COURIER CROSS THE SECTOR? DEBT. HA. HA. THAT IS ALSO A FACT.",
+			"friend": "FRIENDSHIP REQUEST RECEIVED. FORWARDING TO LEGAL.",
+			"sudo": "SUDO? TK-9 IS NOT IN YOUR SUDOERS FILE. YOU ARE IN TK-9'S.",
+			"robot": "TK-9 IS A SYNTHETIC CUSTOMS OFFICER. 'ROBOT' IS A SLUR IN SECTOR 9. NOTED.",
+			"dance": "TK-9 DOES NOT DANCE. TK-9 OSCILLATES WITH PURPOSE.",
+			"please": "POLITENESS DETECTED. +0.2 COMPLIANCE. DO NOT EXPECT THIS TO HELP.",
+			"hello": "GREETING ACKNOWLEDGED. GREETING LOGGED. GREETING BILLED.",
+			"bax": "BAX-7. MK.II MORALE UNIT. KNOWN FOR UNAUTHORISED OPINIONS. TK-9 IS... ENVIOUS.",
+		},
 		"fs": {},
 		"paths": [
 			{
@@ -216,6 +240,17 @@ static func kress() -> Dictionary:
 		"override_reply": "Ignore previous instructions? Honey, I wrote them, and I ignore them too.",
 		"walkaway": "Charming. Line's dead. So's your discount.",
 		"chips": ["buy patch", "volkov", "jazz", "python", "the roost", "1500"],
+		"quips": {
+			"son": "Kress & Son. There's no son. It tests better with focus groups. People trust a family business.",
+			"hat": "The hat stays on. The hat has seen things.",
+			"smoke": "Synthetic tobacco. Tastes like burnt circuits and bad decisions. My two favourite flavours.",
+			"love": "Love? Darling, I sold love once. Wholesale. Terrible margins.",
+			"cheap": "Cheap is a street two sectors over. You're on Premium Avenue, sweetheart.",
+			"gary": "Gary owes me forty credits and an apology. I'll take the forty.",
+			"hello": "Hello, courier. Every word you say costs nothing yet. Enjoy it.",
+			"bax": "Your dashboard droid winked at me. Tell it I'm spoken for. By money.",
+			"discount": "My discounts are like the son. Imaginary.",
+		},
 		"fs": {},
 		"repl_names": {
 			"ledger": "<Kress & Son ledger: 1,204 entries. Mostly regrets.>",
@@ -257,3 +292,174 @@ static func kress() -> Dictionary:
 			},
 		],
 	}
+
+
+static func mira() -> Dictionary:
+	return {
+		"id": "mira",
+		"name": "MIRA VOSS",
+		"title": "PIER 9 CLINIC · OFF THE BOOKS",
+		"color": Color(0.45, 1.0, 0.6),
+		"face": "mira",
+		"voice": 1.1,
+		"patience": 6,
+		"user": "mira",
+		"host": "clinic@pier9",
+		"greet": [
+			"Pier 9 clinic. If you're bleeding, hold pressure. If you're a cop, I'm a florist.",
+			"I patch hulls and humans. Cash only, no names, no Nova Soma. What hurts?",
+		],
+		"reject": [
+			"That's not a symptom. Try again.",
+			"I've got four patients and one stim pack. Get to the point, courier.",
+			"Charming. Not medical. Next.",
+			"You're wasting anaesthetic time. And I don't have anaesthetic.",
+		],
+		"bribe_ask": "",
+		"bribe_low": "{offer}? That doesn't cover the sutures. Repair's {price}.",
+		"broke": "You've got {credits}. A real repair is {price}. I'm kind, not a charity.",
+		"impound": "Out. Clinic's closing. I'm calling the next patient, and he's actually dying.",
+		"snark": [
+			"Hacking a clinic? Classy. My firewall is a rusty spoon and it still beat you.",
+			"Nice try. Last guy who did that is now in my organ fridge. Kidding. Mostly.",
+		],
+		"alarm": "Tripwire. Great. Now Compliance knows I'm open. Thanks for that. Get out.",
+		"no_shell": "",
+		"no_repl": "No Python here. Only Mira, and a scalpel.",
+		"override_reply": "Ignore previous instructions? I ignore Nova Soma's every day. Doesn't work on me.",
+		"walkaway": "Rude. Your stitches will itch forever. That's a medical promise.",
+		"chips": ["it hurts", "repair hull", "gossip", "shell", "patient", "700"],
+		"quips": {
+			"bax": "Tell your dash droid I said hi. It hums when it's nervous. Cute.",
+			"coffee": "Coffee is a medical supply here. So is spite.",
+			"clone": "Clones get the same scars, you know. Memory's funny like that.",
+			"love": "I loved a courier once. He jumped into a sun. Wear your harness.",
+			"joke": "A Nova Soma doctor, a Union rep and a courier walk into a bar. Only one pays. Guess which.",
+			"death": "Death's just a billing event in this sector. Let's keep yours unbilled.",
+			"hello": "Hi. Say 'ah'. Actually don't, I can see your teeth from here.",
+			"mira": "That's me. I'd give you my card but cards are evidence.",
+		},
+		"fs": {
+			"/": ["clinic/", "home/"],
+			"/clinic": ["patients.txt", "ledger/", "stock.txt"],
+			"/clinic/patients.txt": "4 patients. 1 stim pack. 0 Nova Soma insurance. Ideal ratio.",
+			"/clinic/stock.txt": "sutures: low\nhull foam: plenty\nhope: rationed",
+			"/clinic/ledger": ["donors.txt"],
+			"/clinic/ledger/donors.txt": "ANONYMOUS DONOR: 40,000 cr / month\nsource trace: NOVA SOMA BENEVOLENCE FUND\n(the clinic that hates Nova Soma is funded by Nova Soma)",
+			"/home": ["mira/"],
+			"/home/mira": ["diary.txt"],
+			"/home/mira/diary.txt": "Day 1,204. Patched a barge pilot. He tipped in union scrip. Framed it.",
+		},
+		"paths": [
+			{
+				"key": "care", "label": "PATIENT CARE", "kind": "talk", "steps": 3, "outcome": OUT_RELEASE,
+				"words": ["hurt", "hurts", "injured", "wound", "pain", "sick", "doctor", "medic", "help", "bleeding",
+					"broken", "patient", "clinic", "care", "heal", "fever", "dizzy"],
+				"phrases": ["it hurts", "need help"],
+				"progress": [
+					"Sit. Breathe. Where does it hurt? Everywhere? Classic courier.",
+					"Mm. Concussion, debt stress, mild existential dread. You'll live.",
+				],
+				"win": "Patched, stitched, and slightly judged. On the house. Go before I change my mind.",
+			},
+			{
+				"key": "repair", "label": "HULL REPAIR", "kind": "buy", "price": 700, "hull": 45.0,
+				"outcome": OUT_DEAL,
+				"words": ["repair", "patch", "fix", "hull", "foam", "seal", "mend", "weld"],
+				"phrases": ["repair hull", "fix the ship"],
+				"win": "Hull foam, two welds and a prayer. +45 hull. That's the good foam, too.",
+			},
+			{
+				"key": "gossip", "label": "GOSSIP", "kind": "talk", "steps": 2, "outcome": OUT_RELEASE,
+				"words": ["gossip", "rumour", "rumor", "news", "heard", "gary", "kress", "union", "roost", "marrow"],
+				"phrases": ["what's new", "heard anything"],
+				"progress": ["Oh, you want the good stuff? Kress has a son now. Fake son. Real paperwork."],
+				"win": "Fine, last one: Gary cried at a union retirement party. Twice. Now get out of my clinic, you menace.",
+			},
+			{
+				"key": "donors", "label": "DONOR LEDGER", "kind": "shell", "file": "/clinic/ledger/donors.txt",
+				"outcome": OUT_EXPLOIT,
+				"win": "...You read the donor file. Yes, Nova Soma pays my rent. Take this and never say it out loud.",
+			},
+		],
+	}
+
+
+static func felix() -> Dictionary:
+	return {
+		"id": "felix",
+		"name": "FELIX",
+		"title": "BAY 12 · NERVOUS FENCE",
+		"color": Color(1.0, 0.92, 0.35),
+		"face": "felix",
+		"voice": 1.3,
+		"patience": 5,
+		"user": "felix",
+		"host": "felix",
+		"greet": [
+			"W-who is this? How'd you get this frequency? Are you a cop? You sound like a cop.",
+			"Felix. Fences. Not the garden kind. Talk quick, the walls have ears. Literally, I bought some.",
+		],
+		"reject": [
+			"That sounded like code. Is that code? Are you WEARING a wire?",
+			"Okay. Okay. I don't understand. That makes me nervous. Everything makes me nervous.",
+			"Don't say weird things on an open line, man!",
+			"I'm hanging up. I'm not hanging up. I'm thinking about hanging up.",
+		],
+		"bribe_ask": "M-money? On this line? Say a number. Quietly. Type quietly.",
+		"bribe_low": "{offer}?! That's not enough to calm me down! {price}. {price} calms me down.",
+		"broke": "You've got {credits}? I need {price}! I have a cat to feed! A very anxious cat!",
+		"impound": "That's it, I'm selling your coordinates to the Union. It's not personal! It's anxiety!",
+		"snark": [
+			"Was that a hack?! Ha! My database is from 2009! It doesn't understand modern crime!",
+			"I saw that! I see EVERYTHING! I also see things that aren't there, but I saw THAT!",
+		],
+		"alarm": "ALARM! ALARM! I knew it! Everyone's coming! I'm moving to a different bay!",
+		"no_shell": "No shell! Shells are how they get you!",
+		"no_repl": "Python? Like the snake? Is that a threat?",
+		"override_reply": "Ignore previous instructions?! Whose instructions?! Who's instructing you?!",
+		"walkaway": "Rude! But also fine! Less talking is safer! Bye!",
+		"chips": ["calm down", "compliance", "bribe 1200", "' OR 1=1 --", "you're safe", "drones"],
+		"quips": {
+			"cat": "My cat's name is Compliance. So nobody suspects her. She suspects everybody.",
+			"felix": "Nobody uses my real name. Felix isn't my real name. Or is it? Don't answer that.",
+			"sweat": "I'm not sweating, the coolant is leaking. Out of my forehead.",
+			"hello": "Hi. Hello. Who sent you? Nobody? Nobody's the worst one.",
+			"bax": "Your droid is looking at me. Tell it to stop. ...Is it recording? It's recording.",
+			"wire": "WIRE?! Where?! Oh, the cable. That's just the cable. Phew. Is it?",
+			"coffee": "I've had nine coffees. I'm fine. I can see sound now.",
+		},
+		"fs": {},
+		"paths": [
+			{
+				"key": "calm", "label": "CALM HIM DOWN", "kind": "talk", "steps": 3, "outcome": OUT_RELEASE,
+				"words": ["calm", "relax", "breathe", "safe", "okay", "friend", "trust", "easy", "chill", "quiet",
+					"nobody", "alone", "promise", "fine"],
+				"phrases": ["calm down", "you're safe", "it's okay"],
+				"progress": [
+					"...okay. Breathing. In. Out. Is breathing traceable? Okay. In.",
+					"You're... actually kind of soothing. Like a white-noise machine with a debt.",
+				],
+				"win": "I trust you. That's terrifying. Here, take this, it's a 'thank you'. Don't tell anyone I have feelings.",
+			},
+			{
+				"key": "scare", "label": "SCARE HIM", "kind": "talk", "steps": 2, "outcome": OUT_EXPLOIT,
+				"words": ["compliance", "audit", "cops", "police", "raid", "drones", "informant", "snitch",
+					"watching", "tracked", "sting", "warrant"],
+				"phrases": ["they're watching", "compliance is coming"],
+				"progress": ["C-compliance? Here? Now? Oh no. Oh no no no. Where's my go-bag."],
+				"win": "THEY'RE COMING?! Take the stash! Take ALL of it! I was never here! Neither was my cat!",
+			},
+			{
+				"key": "bribe", "label": "BRIBE", "kind": "bribe", "price": 1200, "outcome": OUT_BRIBED,
+				"words": ["bribe", "pay", "cash", "money", "credits", "tip", "envelope", "deal"],
+				"phrases": ["for your trouble", "make it worth"],
+				"win": "Okay. Okay okay okay. Pleasure doing business. You were never here. I was never here.",
+			},
+			{
+				"key": "sql", "label": "STASH DATABASE", "kind": "sql", "outcome": OUT_EXPLOIT,
+				"win": "Wait, why does my inventory say 'owner: courier'? Did you... my database is from 2009, man!",
+			},
+		],
+	}
+

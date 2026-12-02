@@ -6,7 +6,7 @@
 built for phones from the ground up in **Godot 4**. Landscape, two thumbs:
 Newtonian flight, NLP terminals, delivery corridors.
 
-**Status:** v0.2.0: flight with soul, plus terminals. See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status:** v0.3.0: flight with soul, terminals, and the delivery tunnel. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ### What you can play right now
 
@@ -17,9 +17,11 @@ Newtonian flight, NLP terminals, delivery corridors.
 - **Debris and salvage.** Shoot rocks for credits, grab scrap (credits) and patch kits (hull).
 - **Death costs you.** Decanting invoice, debt goes up, retry the sector you died on. Debt, clones and chapters persist between sessions.
 - **More hostiles.** Krellborn pirate raiders (sector 2+) circle and shoot; Nova Soma Compliance drones (sector 3+) chase and explode.
-- **Terminals every 3rd jump.** Negotiate with Gary (Local 404), TK-9 (customs droid) or Kress (fixer) on a CRT keyboard with keyword chips, or hack them: shell (SH), SQL injection, Python (>>>), prompt injection. Dossier shows every win path. Honest numbers: exploit +5,000, release +2,500, bribes and purchases hit credits AND debt, 3 failed hacks sound the alarm.
+- **Terminals every 2–3 jumps (random).** Negotiate with Gary (Local 404), TK-9 (customs droid) or Kress (fixer) on a CRT keyboard with keyword chips, or hack them: shell (SH), SQL injection, Python (>>>), prompt injection. Dossier shows every win path. Honest numbers: exploit +5,000, release +2,500, bribes and purchases hit credits AND debt, 3 failed hacks sound the alarm.
 - **Soul.** Procedural synth soundtrack (D minor, Blade-Runner-ish) that follows the danger, SFX, Bax voice blips, CRT post-process, corporate-hellscape backdrop with Nova Soma ads.
-- **Not in yet:** shops, docking and delivery tunnels (next), loadout, settings menu.
+- **Delivery dock + tunnel.** After sector 5: fly the approach rings, ALIGN, hold BURN (graded SILK / FIRM / ROUGH), then a six-room 16-bit-style platformer through the Nova Soma delivery wing: chips with x5 chains, secret data caches behind cracked walls, ?-blocks (Union Hardhat, Mag-Boots, Stim Soles), springs, ladders, stompable drones, lasers, steam vents, NPCs, iris wipes and a tally screen that pays the chapter.
+- **Five terminal characters.** Gary, TK-9, Kress, Mira Voss (off-books medic) and Felix (nervous fence), each with quips, moods, reactions and Bax hints.
+- **Not in yet:** shops, loadout, settings menu, chapter cargo mechanics.
 
 ## Playtest on your phone
 

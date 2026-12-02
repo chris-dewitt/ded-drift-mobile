@@ -21,11 +21,13 @@ const TouchControls := preload("res://game/ui/touch_controls.gd")
 const Hud := preload("res://game/ui/hud.gd")
 const CrtOverlay := preload("res://game/ui/crt_overlay.gd")
 const Neon := preload("res://game/ui/neon.gd")
+const ShipArt := preload("res://game/flight/ship_art.gd")
 
 enum Phase { PLAYING, WARPING, EXPLODING, CLEARED, DEAD }
 
 const TITLE_SCENE := "res://game/ui/title_screen.tscn"
 const TERMINAL_SCENE := "res://game/terminal/terminal_screen.tscn"
+const DOCK_SCENE := "res://game/delivery/dock.tscn"
 const STEP := 1.0 / 120.0
 const MAX_STEPS := 12
 const WORLD := Rect2(0, 0, 3600, 2100)
@@ -152,6 +154,17 @@ var _hull_warned := false
 var _raider_warned := false
 var _drone_warned := false
 var _shake := 0.0
+# chatter state: Bax talks when there's something to say, and when there isn't
+var _quiet := 0.0
+var _first_kill_done := false
+var _kill_line_cd := 0.0
+var _fast_cd := 15.0
+var _close_cd := 8.0
+var _fire_cd := 10.0
+var _fire_times: Array[float] = []
+var _panic_warned := false
+var _pa_timer := 0.0
+var _krell_timer := 8.0
 var _rng := RandomNumberGenerator.new()
 var _font: Font
 
@@ -161,6 +174,7 @@ func _ready() -> void:
 	audio = get_node_or_null("/root/Audio")
 	_font = ThemeDB.fallback_font
 	_rng.randomize()
+	_pa_timer = _rng.randf_range(20.0, 35.0)
 	cfg = SectorConfig.for_sector(run.sector)
 	time_left = cfg["duration"]
 	_build_world()
@@ -209,8 +223,15 @@ func is_dead() -> bool:
 
 
 func bax(line: String) -> void:
+	_quiet = 0.0
 	if hud != null:
 		hud.show_bax(line)
+
+
+## Other voices on the comm: Gary, the Krellborn, Nova Soma's PA.
+func comm(speaker: String, line: String, color: Color) -> void:
+	if hud != null:
+		hud.show_comm(speaker, line, color)
 
 
 func _sfx(sound: String, volume_db := 0.0, pitch := 1.0) -> void:
@@ -419,7 +440,9 @@ func _handle_pause_tap() -> void:
 func _leave_overlay() -> void:
 	if phase == Phase.CLEARED and result.get("terminal", false):
 		get_tree().change_scene_to_file(TERMINAL_SCENE)
-	elif phase == Phase.CLEARED and not result.get("chapter", false):
+	elif phase == Phase.CLEARED and result.get("chapter", false):
+		get_tree().change_scene_to_file(DOCK_SCENE)
+	elif phase == Phase.CLEARED:
 		get_tree().reload_current_scene()
 	else:
 		_quit_to_title()
@@ -454,6 +477,7 @@ func _step(dt: float) -> void:
 
 
 func _step_ship(dt: float) -> void:
+	_chatter(dt)
 	var aim := controls.aim_vector()
 	if aim.length() > 0.2:
 		ship.steer_toward(aim.angle(), dt)
@@ -489,6 +513,56 @@ func _step_ship(dt: float) -> void:
 		_try_jump()
 	if run.hull <= 0.0:
 		_start_explosion()
+
+
+## Ambient chatter: idle Bax musings, speed whoops, Nova Soma's PA, pirate taunts.
+func _chatter(dt: float) -> void:
+	_quiet += dt
+	_kill_line_cd = maxf(0.0, _kill_line_cd - dt)
+	_fast_cd = maxf(0.0, _fast_cd - dt)
+	_close_cd = maxf(0.0, _close_cd - dt)
+	_fire_cd = maxf(0.0, _fire_cd - dt)
+	if _quiet > 24.0:
+		bax(BaxLines.pick(BaxLines.IDLE))
+	if _fast_cd <= 0.0 and ship.vel.length() > 300.0:
+		_fast_cd = 45.0
+		bax(BaxLines.pick(BaxLines.FAST))
+	_pa_timer -= dt
+	if _pa_timer <= 0.0:
+		_pa_timer = _rng.randf_range(35.0, 60.0)
+		comm("NOVA SOMA PA", BaxLines.pick(BaxLines.NOVA_SOMA), CYAN)
+	var raiders_live := false
+	for r in raiders:
+		if r.active and not r.dead:
+			raiders_live = true
+	if raiders_live:
+		_krell_timer -= dt
+		if _krell_timer <= 0.0:
+			_krell_timer = _rng.randf_range(16.0, 26.0)
+			comm("KRELLBORN", BaxLines.pick(BaxLines.KRELLBORN), MAGENTA)
+
+
+func _on_kill(kind: String) -> void:
+	if not _first_kill_done:
+		_first_kill_done = true
+		_kill_line_cd = 6.0
+		bax(BaxLines.pick(BaxLines.FIRST_KILL))
+		return
+	if _kill_line_cd > 0.0:
+		return
+	match kind:
+		"raider":
+			_kill_line_cd = 7.0
+			bax(BaxLines.pick(BaxLines.RAIDER_KILL))
+		"drone":
+			_kill_line_cd = 7.0
+			bax(BaxLines.pick(BaxLines.DRONE_KILL))
+
+
+func _close_call() -> void:
+	if _close_cd <= 0.0:
+		_close_cd = 20.0
+		bax(BaxLines.pick(BaxLines.CLOSE_CALL))
 
 
 func _trail(count: int, color: Color) -> void:
@@ -549,6 +623,8 @@ func _check_debris_hits() -> void:
 		var delta := ship.pos - d.pos
 		var min_d := d.radius * 0.9 + ShipBody.RADIUS
 		if delta.length_squared() >= min_d * min_d:
+			if delta.length_squared() < (min_d + 22.0) * (min_d + 22.0) and (ship.vel - d.vel).length() > 150.0:
+				_close_call()
 			continue
 		var n := delta.normalized()
 		if n == Vector2.ZERO:
@@ -571,6 +647,8 @@ func _check_pickups() -> void:
 			run.hull = minf(run.HULL_MAX, run.hull + PATCH_HULL)
 			if run.hull >= 30.0:
 				_hull_warned = false
+			if run.hull >= 20.0:
+				_panic_warned = false
 			bax(BaxLines.pick(BaxLines.PATCH))
 			_sparks(p.pos, 12, CYAN)
 			_sfx("patch")
@@ -595,6 +673,12 @@ func _try_fire(manual: bool) -> void:
 	b.life = BULLET_LIFE
 	bullets.append(b)
 	_sfx("gun", -8.0)
+	_fire_times.append(elapsed)
+	while not _fire_times.is_empty() and elapsed - _fire_times[0] > 2.0:
+		_fire_times.remove_at(0)
+	if _fire_times.size() >= 13 and _fire_cd <= 0.0:
+		_fire_cd = 40.0
+		bax(BaxLines.pick(BaxLines.SUSTAINED_FIRE))
 
 
 func _autofire_target() -> bool:
@@ -628,6 +712,7 @@ func _try_jump() -> void:
 			return
 	phase = Phase.WARPING
 	phase_timer = 0.0
+	bax(BaxLines.pick(BaxLines.WARP))
 	_sfx("warp")
 	_haptic(200)
 
@@ -667,7 +752,10 @@ func _damage(amount: float, big := true) -> void:
 		_shake = minf(16.0, _shake + amount * 0.8)
 		_sfx("hit", -2.0)
 		_haptic(int(30.0 + amount * 5.0))
-	if run.hull < 30.0 and not _hull_warned:
+	if run.hull < 10.0 and run.hull > 0.0 and not _panic_warned:
+		_panic_warned = true
+		bax(BaxLines.pick(BaxLines.PANIC))
+	elif run.hull < 30.0 and not _hull_warned:
 		_hull_warned = true
 		bax(BaxLines.pick(BaxLines.HULL_LOW))
 
@@ -716,6 +804,7 @@ func _step_world(dt: float) -> void:
 			if not _raider_warned:
 				_raider_warned = true
 				bax(BaxLines.pick(BaxLines.RAIDERS))
+				comm("KRELLBORN", BaxLines.pick(BaxLines.KRELLBORN), MAGENTA)
 	for d in drones:
 		var event: String = d.update(dt, elapsed, ship.pos, hunting)
 		if event == "detonate":
@@ -728,6 +817,7 @@ func _step_world(dt: float) -> void:
 			if not _drone_warned:
 				_drone_warned = true
 				bax(BaxLines.pick(BaxLines.DRONES))
+				comm("COMPLIANCE", BaxLines.pick(BaxLines.DRONE_PA), RED)
 
 
 func _step_bullets(dt: float) -> void:
@@ -769,6 +859,7 @@ func _bullet_hits_enemy(b: Bullet) -> bool:
 				_ring(r.pos, 100.0, MAGENTA)
 				_sfx("explode", -3.0, 1.3)
 				_haptic(60)
+				_on_kill("raider")
 			return true
 	for d in drones:
 		if d.active and not d.dead and b.pos.distance_to(d.pos) < DroneBrain.RADIUS + 4.0:
@@ -778,6 +869,7 @@ func _bullet_hits_enemy(b: Bullet) -> bool:
 				_sparks(d.pos, 20, RED)
 				_ring(d.pos, 70.0, RED)
 				_sfx("explode", -5.0, 1.6)
+				_on_kill("drone")
 			return true
 	return false
 
@@ -791,6 +883,8 @@ func _step_enemy_bolts(dt: float) -> void:
 		if hit:
 			_damage(BOLT_DAMAGE)
 			_sparks(b.pos, 8, MAGENTA)
+		elif phase == Phase.PLAYING and b.pos.distance_to(ship.pos) < 34.0:
+			_close_call()
 		if hit or b.life <= 0.0:
 			enemy_bolts.remove_at(i)
 
@@ -799,6 +893,7 @@ func _destroy_debris(index: int) -> void:
 	var d := debris[index]
 	debris.remove_at(index)
 	sector_credits += DEBRIS_CREDITS
+	_on_kill("debris")
 	_sparks(d.pos, 14, DIM)
 	_ring(d.pos, d.radius * 2.0, DIM)
 	_sfx("hit", -8.0, 1.5)
@@ -814,18 +909,22 @@ func _on_barge_event(event: String) -> void:
 	match event:
 		"spotted":
 			bax(BaxLines.pick(BaxLines.BARGE_SPOTTED))
+			comm("LOCAL 404 // GARY", BaxLines.pick(BaxLines.GARY_SPOTTED), AMBER)
 			_haptic(60)
 		"clamped":
 			bax(BaxLines.pick(BaxLines.CLAMPED))
+			comm("LOCAL 404 // GARY", BaxLines.pick(BaxLines.GARY_CLAMPED), AMBER)
 			_sfx("clamp")
 			_shake = 10.0
 			_haptic(300)
 		"snapped":
 			bax(BaxLines.pick(BaxLines.SNAPPED))
+			comm("LOCAL 404 // GARY", BaxLines.pick(BaxLines.GARY_SNAPPED), AMBER)
 			_sfx("snap")
 			_haptic(150)
 		"broken", "stunned":
 			bax(BaxLines.pick(BaxLines.STUNNED))
+			comm("LOCAL 404 // GARY", BaxLines.pick(BaxLines.GARY_STUNNED), AMBER)
 			sector_credits += BARGE_STUN_CREDITS
 			_sfx("snap", 0.0, 0.7)
 			_haptic(150)
@@ -972,70 +1071,45 @@ func _draw_barge(b) -> void:
 	if not b.is_active():
 		return
 	var stunned: bool = b.state == BargeBrain.State.STUNNED
-	var color := DIM if stunned and int(elapsed * 8.0) % 2 == 0 else RED
-	var xf := Transform2D(b.rot, b.pos)
-	var hull := PackedVector2Array([Vector2(42, 0), Vector2(18, -30), Vector2(-34, -30), Vector2(-46, 0),
-		Vector2(-34, 30), Vector2(18, 30), Vector2(42, 0)])
-	Neon.body(self, xf * hull, color, Color(0.09, 0.04, 0.04), 2.5)
-	var claw := PackedVector2Array([Vector2(42, -14), Vector2(60, -22), Vector2(60, 22), Vector2(42, 14)])
-	Neon.polyline(self, xf * claw, color, 2.0)
-	for k in 3:
-		draw_circle(xf * Vector2(-28 + k * 14, -22), 2.5, Color(AMBER, 0.8))
-	draw_string(_font, b.pos + Vector2(-18, 6), "404", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
-	if b.state == BargeBrain.State.CLAMPED:
+	var clamped: bool = b.state == BargeBrain.State.CLAMPED
+	var color := DIM if stunned and int(elapsed * 8.0) % 2 == 0 else Color(1.0, 0.42, 0.22)
+	var b_pos: Vector2 = b.pos
+	if clamped:
 		var pts := PackedVector2Array()
-		var b_pos: Vector2 = b.pos
 		var to: Vector2 = ship.pos - b_pos
 		var side: Vector2 = to.orthogonal().normalized()
 		for k in 13:
 			var f := k / 12.0
 			pts.append(b_pos + to * f + side * sin(f * PI * 3.0 + elapsed * 12.0) * 6.0)
 		Neon.polyline(self, pts, AMBER, 2.0)
+	ShipArt.draw_barge(self, Transform2D(b.rot, b_pos), elapsed, color, clamped, stunned)
 	if stunned:
 		for k in 3:
 			var a := elapsed * 3.0 + k * TAU / 3.0
-			draw_circle(b.pos + Vector2.from_angle(a) * 38.0 + Vector2(0, -30), 3.0, AMBER)
+			draw_circle(b_pos + Vector2.from_angle(a) * 40.0 + Vector2(0, -40), 3.0, AMBER)
 
 
 func _draw_raider(r) -> void:
 	if not r.active or r.dead:
 		return
-	var xf := Transform2D(r.rot, r.pos)
-	var hull := PackedVector2Array([Vector2(24, 0), Vector2(-6, -8), Vector2(-16, -20), Vector2(-10, 0),
-		Vector2(-16, 20), Vector2(-6, 8), Vector2(24, 0)])
-	Neon.body(self, xf * hull, MAGENTA, Color(0.08, 0.02, 0.06), 2.0)
-	Neon.glow_dot(self, xf * Vector2(6, 0), 2.5, WHITE)
-	var flame := 6.0 + 4.0 * sin(elapsed * 45.0 + r.pos.x)
-	draw_line(xf * Vector2(-10, 0), xf * Vector2(-10 - flame, 0), Color(MAGENTA, 0.8), 2.0)
+	var r_pos: Vector2 = r.pos
+	ShipArt.draw_raider(self, Transform2D(r.rot, Vector2(1.2, 1.2), 0.0, r_pos), elapsed + r_pos.x * 0.01)
 
 
 func _draw_drone(d) -> void:
 	if not d.active or d.dead:
 		return
-	var pts := PackedVector2Array()
-	for k in 7:
-		pts.append(d.pos + Vector2.from_angle(k * TAU / 6.0 + elapsed) * DroneBrain.RADIUS)
-	Neon.body(self, pts, Color(RED, 0.9), Color(0.06, 0.03, 0.03), 1.5)
-	var on := int(elapsed * 6.0) % 2 == 0
-	Neon.glow_dot(self, d.pos, 3.5 if on else 2.0, RED if on else Color(RED, 0.5))
+	var d_pos: Vector2 = d.pos
+	ShipArt.draw_drone(self, d_pos, elapsed + d_pos.y * 0.01, DroneBrain.RADIUS)
 
 
 func _draw_ship() -> void:
 	var xf := Transform2D(ship.rot, Vector2(SHIP_SCALE, SHIP_SCALE), 0.0, ship.pos)
-	var hull_color := WHITE if damage_flash > 0.0 and int(elapsed * 30.0) % 2 == 0 else AMBER
+	var trim := WHITE if damage_flash > 0.0 and int(elapsed * 30.0) % 2 == 0 else AMBER
 	if ship.overdrive > 0.0:
-		Neon.ring(self, ship.pos, 30.0, Color(CYAN, 0.5), 1.5, 32)
+		Neon.ring(self, ship.pos, 34.0, Color(CYAN, 0.45), 1.5, 32)
 	if phase == Phase.WARPING:
 		Neon.line(self, ship.pos, ship.pos - ship.forward() * (80.0 + phase_timer * 500.0), CYAN, 4.0)
-	if thrusting or phase == Phase.WARPING:
-		var flame := 10.0 + 6.0 * sin(elapsed * 40.0)
-		Neon.polyline(self, xf * PackedVector2Array([Vector2(-8, -5), Vector2(-8 - flame, 0), Vector2(-8, 5)]), CYAN, 1.5)
-	elif controls != null and controls.retro_held() and phase == Phase.PLAYING:
-		draw_line(xf * Vector2(16, -6), xf * Vector2(24, -9), CYAN, 2.0)
-		draw_line(xf * Vector2(16, 6), xf * Vector2(24, 9), CYAN, 2.0)
-	var hull := PackedVector2Array([Vector2(22, 0), Vector2(4, -6), Vector2(-12, -13), Vector2(-5, 0),
-		Vector2(-12, 13), Vector2(4, 6), Vector2(22, 0)])
-	Neon.body(self, xf * hull, hull_color, HULL_FILL, 2.0)
-	Neon.glow_dot(self, xf * Vector2(8, 0), 2.2, CYAN)
-	draw_line(xf * Vector2(-2, -8), xf * Vector2(-8, -10), Color(AMBER, 0.5), 1.0)
-	draw_line(xf * Vector2(-2, 8), xf * Vector2(-8, 10), Color(AMBER, 0.5), 1.0)
+	var retro: bool = controls != null and controls.retro_held() and phase == Phase.PLAYING
+	ShipArt.draw_courier(self, xf, elapsed, trim, thrusting or phase == Phase.WARPING, retro and not thrusting,
+		ship.overdrive > 0.0)
